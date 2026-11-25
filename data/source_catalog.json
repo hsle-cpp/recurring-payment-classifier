@@ -1,0 +1,60 @@
+{
+  "reviewed_date": "2026-12-04",
+  "scope": "Detect recurring expense series and billing cadence from six months of account transactions.",
+  "audit_scope": "Basic structural validation, not independent validation of synthetic realism or all labels.",
+  "sources": [
+    {
+      "id": "misata_preview",
+      "creator": "Misata Studio / misatadata",
+      "origin": "Fully synthetic simulation; named banks and merchants did not supply these records.",
+      "source_url": "https://www.misata.studio/datasets/premium/us-bank-transactions",
+      "download_url": "https://huggingface.co/datasets/misatadata/us-bank-transactions/resolve/main/us-bank-transactions-preview.zip",
+      "local_directory": "raw/misata_preview",
+      "license": "CC BY 4.0 for free preview; local LICENSE.txt retained. Paid full dataset has separate terms.",
+      "recommended_use": "Primary candidate for six-month recurrence experiments after label semantics review.",
+      "limitations": [
+        "Only 100 synthetic customers in downloaded preview.",
+        "Expense cadence is overwhelmingly monthly; weekly, biweekly and semimonthly expenses are insufficient or absent.",
+        "1837 transactions reference a stream assigned to another account of the same customer; includes transfer counterpart entries and debit-card charges.",
+        "Ground-truth merchant/category/stream fields must be withheld from input features when evaluating raw statement detection.",
+        "Synthetic-only performance cannot establish real-world accuracy."
+      ]
+    },
+    {
+      "id": "household_budget_tiny",
+      "creator": "Saifali Mulani / mulanisaifali13-ops",
+      "origin": "Fully synthetic fixed-seed generator with fictional merchants, not bank-provided data.",
+      "source_url": "https://github.com/mulanisaifali13-ops/Household-Budget-Insights-System",
+      "download_base_url": "https://raw.githubusercontent.com/mulanisaifali13-ops/Household-Budget-Insights-System/main/sample_data/tiny/",
+      "local_directory": "raw/household_budget_tiny",
+      "license": "MIT; repository LICENSE and data source_manifest.json retained.",
+      "recommended_use": "Secondary labeled development dataset; downloaded tiny sample, not claimed full-scale dataset.",
+      "limitations": [
+        "40 synthetic users; 15000 transactions.",
+        "No biweekly or semimonthly series in downloaded sample.",
+        "Generated calendar year 2026 includes timezone/posting spillover into adjacent years.",
+        "Generator and label rules are not evidence of realistic customer behavior.",
+        "Keep ground_truth files separate from model input."
+      ]
+    },
+    {
+      "id": "moneyvis",
+      "creator": "Elif E. Firat, Dharmateja Vytla, Navya Vasudeva Singh, Zhuoqun Jiang, Robert S. Laramee / MoneyVis research team",
+      "origin": "Research publication describes anonymized real retail bank history; local CSV obtained from paper-linked author repository.",
+      "source_url": "https://data.mendeley.com/datasets/dnxtg6n4rv/1",
+      "paper_url": "https://doi.org/10.2312/evs.20231052",
+      "download_url": "https://raw.githubusercontent.com/thevisgroup/MoneyVis/master/data/data.csv",
+      "local_directory": "raw/moneyvis",
+      "license": "Mendeley record lists CC BY 4.0. Repository CSV has no accompanying license; equivalence and license scope for this specific copy not verified.",
+      "recommended_use": "Candidate real-history review set after provenance/license confirmation and manual recurrence annotation.",
+      "limitations": [
+        "One account, 6567 rows: unsuitable for account-disjoint generalization claims.",
+        "No recurring-series or cadence ground truth.",
+        "61 rows lack transaction type.",
+        "Account number and sort code columns are present; omit from features and public examples.",
+        "Mendeley download endpoints returned HTTP 403; repository copy has not been matched to canonical deposit."
+      ]
+    }
+  ],
+  "decision": "Use the free labeled synthetic candidates for development after cleaning and label review. Do not yet call any source a comprehensive clean benchmark covering all expense cadences."
+}
