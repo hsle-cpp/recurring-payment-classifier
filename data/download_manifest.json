@@ -1,0 +1,77 @@
+{
+  "retrieved_date": "2026-12-04",
+  "files": [
+    {
+      "path": "data/raw/moneyvis/data.csv",
+      "url": "https://raw.githubusercontent.com/thevisgroup/MoneyVis/master/data/data.csv",
+      "bytes": 420184,
+      "sha256": "6a97cf4889b86808775f693ad8cf07d82561c461cb8fcfdbbd071b38599945a0"
+    },
+    {
+      "path": "data/raw/misata_preview/preview.zip",
+      "url": "https://huggingface.co/datasets/misatadata/us-bank-transactions/resolve/main/us-bank-transactions-preview.zip",
+      "bytes": 8668406,
+      "sha256": "47785d36392c627dae0be401d671c51115645582f727f488e42a5b1907aebed8"
+    },
+    {
+      "path": "data/raw/misata_preview/LICENSE.txt",
+      "url": "https://huggingface.co/datasets/misatadata/us-bank-transactions/raw/main/LICENSE.txt",
+      "bytes": 907,
+      "sha256": "2b8b0eb358fb337fef9631b050c9f62ca8d12437b6883c4b93308289bb553bf3"
+    },
+    {
+      "path": "data/raw/misata_preview/README.md",
+      "url": "https://huggingface.co/datasets/misatadata/us-bank-transactions/raw/main/README.md",
+      "bytes": 11906,
+      "sha256": "0003629bbd31d47a5a60afd0b1551553361d7ae8d214015e9baeca89883212dd"
+    },
+    {
+      "path": "data/raw/household_budget_tiny/data/transactions.csv",
+      "url": "https://raw.githubusercontent.com/mulanisaifali13-ops/Household-Budget-Insights-System/main/sample_data/tiny/data/transactions.csv",
+      "bytes": 1927848,
+      "sha256": "71ade1f7cf3935941a1628fa19b73725028288e409cb20d536a70b43cf3d0288"
+    },
+    {
+      "path": "data/raw/household_budget_tiny/ground_truth/recurring_series.csv",
+      "url": "https://raw.githubusercontent.com/mulanisaifali13-ops/Household-Budget-Insights-System/main/sample_data/tiny/ground_truth/recurring_series.csv",
+      "bytes": 42516,
+      "sha256": "e374132f1fb8fa8c6edee584c57471f688d77c2abaf28739a740ae478a4866b7"
+    },
+    {
+      "path": "data/raw/household_budget_tiny/ground_truth/recurring_occurrences.csv",
+      "url": "https://raw.githubusercontent.com/mulanisaifali13-ops/Household-Budget-Insights-System/main/sample_data/tiny/ground_truth/recurring_occurrences.csv",
+      "bytes": 207593,
+      "sha256": "0017bb33d0f0f3d95f4311f0f61d2682378f5e35c1cf95641e9b7b2a8ad2ebb0"
+    },
+    {
+      "path": "data/raw/household_budget_tiny/ground_truth/transaction_labels.csv",
+      "url": "https://raw.githubusercontent.com/mulanisaifali13-ops/Household-Budget-Insights-System/main/sample_data/tiny/ground_truth/transaction_labels.csv",
+      "bytes": 1612143,
+      "sha256": "d6d4449b69cd8d7d7a8dcd8d585c155196947624a1ce7a1cbf793f1eec555ce9"
+    },
+    {
+      "path": "data/raw/household_budget_tiny/source_manifest.json",
+      "url": "https://raw.githubusercontent.com/mulanisaifali13-ops/Household-Budget-Insights-System/main/sample_data/tiny/source_manifest.json",
+      "bytes": 590,
+      "sha256": "38955c34916c0fbe7df72cb4512896262f2f4131d7ee704ecd03acea13b80010"
+    },
+    {
+      "path": "data/raw/household_budget_tiny/LICENSE",
+      "url": "https://raw.githubusercontent.com/mulanisaifali13-ops/Household-Budget-Insights-System/main/LICENSE",
+      "bytes": 1071,
+      "sha256": "347cf94dca91ec12b1d53488b415809d36f5d92d88105a6d7c57602076d47fe4"
+    },
+    {
+      "path": "data/raw/household_budget_tiny/docs/DATA_DICTIONARY.md",
+      "url": "https://raw.githubusercontent.com/mulanisaifali13-ops/Household-Budget-Insights-System/main/docs/DATA_DICTIONARY.md",
+      "bytes": 16008,
+      "sha256": "f512934b8d020c92ddd6221c7a24b8e9039ce56d95ce243961d6447d9ae4229f"
+    },
+    {
+      "path": "data/raw/household_budget_tiny/README.md",
+      "url": "https://raw.githubusercontent.com/mulanisaifali13-ops/Household-Budget-Insights-System/main/README.md",
+      "bytes": 14663,
+      "sha256": "58884c2b547dce885302219d65588b58c7d6d64f7ec51b24c95616bc6c6397db"
+    }
+  ]
+}
