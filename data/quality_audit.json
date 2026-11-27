@@ -1,0 +1,104 @@
+{
+  "misata_preview": {
+    "rows": 148936,
+    "accounts": 325,
+    "duplicate_ids": 0,
+    "duplicate_full_rows": 0,
+    "date_min": "2024-10-01",
+    "date_max": "2026-09-30",
+    "invalid_dates": 0,
+    "invalid_amounts": 0,
+    "missing_descriptions": 0,
+    "accounts_spanning_180_days": 294,
+    "coverage_note": "A 180-day observed span does not prove complete statement coverage.",
+    "customers": 100,
+    "series": 1466,
+    "cadences": {
+      "weekly": 46,
+      "annual": 187,
+      "monthly": 1107,
+      "semimonthly": 13,
+      "quarterly": 38,
+      "irregular": 6,
+      "semiannual": 23,
+      "biweekly": 46
+    },
+    "outflow_series": 1151,
+    "outflow_cadences": {
+      "monthly": 1041,
+      "quarterly": 38,
+      "annual": 47,
+      "semiannual": 23,
+      "irregular": 1,
+      "weekly": 1
+    },
+    "recurring_transactions": 27436,
+    "unknown_stream_references": 0,
+    "stream_account_mismatches": 1837,
+    "stream_customer_mismatches": 0,
+    "stream_account_note": "Same-customer cross-account references include internal transfer counterpart entries and debit-card charges; review stream semantics before account-level labeling.",
+    "unknown_account_references": 0
+  },
+  "household_budget_tiny": {
+    "rows": 15000,
+    "accounts": 96,
+    "duplicate_ids": 0,
+    "duplicate_full_rows": 0,
+    "date_min": "2025-12-31",
+    "date_max": "2027-01-02",
+    "invalid_dates": 0,
+    "invalid_amounts": 0,
+    "missing_descriptions": 0,
+    "accounts_spanning_180_days": 96,
+    "coverage_note": "A 180-day observed span does not prove complete statement coverage.",
+    "users": 40,
+    "series": 298,
+    "cadences": {
+      "MONTHLY": 241,
+      "QUARTERLY": 37,
+      "ANNUAL": 15,
+      "WEEKLY": 5
+    },
+    "debit_series": 248,
+    "debit_cadences": {
+      "MONTHLY": 212,
+      "QUARTERLY": 16,
+      "ANNUAL": 15,
+      "WEEKLY": 5
+    },
+    "recurring_transactions": 3200,
+    "unknown_series_references": 0,
+    "labels_without_transaction": 0,
+    "transactions_without_label": 0,
+    "duplicate_label_ids": 0
+  },
+  "moneyvis": {
+    "rows": 6567,
+    "date_min": "2015-07-27",
+    "date_max": "2022-07-25",
+    "accounts": 1,
+    "duplicate_full_rows": 0,
+    "missing_descriptions": 0,
+    "transaction_types": {
+      "BP": 1167,
+      "DEB": 3268,
+      "FPO": 307,
+      "FPI": 82,
+      "DD": 775,
+      "CPT": 448,
+      "BGC": 158,
+      "DEP": 55,
+      "PAY": 50,
+      "": 61,
+      "SO": 102,
+      "TFR": 44,
+      "CHQ": 16,
+      "FEE": 34
+    },
+    "recurrence_labels_available": false,
+    "notes": [
+      "Exclude account number and sort code columns from model inputs.",
+      "Identical rows may represent genuine separate transactions; review before deduplication."
+    ]
+  }
+}
