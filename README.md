@@ -1,5 +1,8 @@
 # Recurring Payment Classifier
 
+See [Project documentation](PROJECT.md) for the project goal, current results,
+dataset assessment, proposed method, and evaluation plan.
+
 CS4210 project investigating how to detect recurring expense series and classify
 their billing cycles from six months of bank or credit-card transactions.
 
