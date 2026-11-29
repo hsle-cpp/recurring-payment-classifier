@@ -35,21 +35,35 @@ python3 data/audit_datasets.py
 
 These checks establish basic structure, not realistic behavior or label correctness. Neither synthetic source currently covers all desired expense cadences well enough to serve as a comprehensive benchmark. Do not use provided merchant, category, stream, or ground-truth fields as model inputs when evaluating detection from raw statement fields.
 
-## Planned method
+## Exploratory experiments (December 2026)
 
-1. Build reproducible six-month account histories with transaction IDs, account IDs, dates, raw descriptions, and amounts. Store merchant identity, recurring-series ID, cadence, and next scheduled date in a separate label file. Include weekly, biweekly, and monthly expenses; one-time purchases; irregular purchases; aliases; similar merchant names; skipped cycles; and date and amount changes.
-2. Normalize variable references and spacing in descriptions. Test a pretrained Sentence Transformer, such as [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2), for alias matching by cosine similarity. Tune the threshold on labeled description pairs, including confusing names, and group matches within accounts.
-3. Compare the current rules with a timing-and-amount classifier and a hybrid classifier. The proposed hybrid combines a series-level description embedding with payment count, median gap, gap variability, and relative amount variability in a small PyTorch binary classifier. Estimate cadence and next date for detected series. This pipeline has not been implemented or trained.
-4. Add text-based PDF statement import and a review interface after the core evaluation. Scanned-PDF OCR remains a stretch goal.
+The reproducible [rule sweep](experiments/baseline_sweep.py) reads the checksum-pinned Household Budget tiny files. It evaluates debit transactions in January–June and July–December 2026 separately. Each unit is an account plus a merchant or descriptor group; a group is positive if any of its transactions has a recurring-series label. This is exploratory model selection, not a held-out test: the windows share accounts and the rules were inspected against both. The `oracle_merchant` condition groups with ground-truth merchant IDs to isolate timing and amount behavior. The descriptor conditions group by exact raw text or lowercase alphabetic tokens; neither is a validated merchant-matching system. Full counts are in [first-half results](experiments/household_jan_jun.json) and [second-half results](experiments/household_jul_dec.json).
 
-## Evaluation plan
+| Grouping and rule | Jan–Jun precision / recall / F1 | Jul–Dec precision / recall / F1 |
+| --- | --- | --- |
+| Oracle merchant, current rule (3 payments, ±3 days, 30% amount range) | .979 / .585 / .732 | .978 / .763 / .857 |
+| Oracle merchant, allow 2 payments | .686 / .665 / .675 | .717 / .839 / .773 |
+| Oracle merchant, allow ±7 days | .970 / .691 / .807 | .979 / .775 / .865 |
+| Oracle merchant, remove amount cap | .840 / .712 / .771 | .878 / .856 / .867 |
+| Exact descriptor, current rule | .891 / .589 / .709 | .938 / .767 / .844 |
+| Normalized descriptor, current rule | .903 / .589 / .713 | .924 / .767 / .838 |
 
-Split histories by account before training and testing, and reserve some merchant names and aliases to test unfamiliar descriptions. Keep labels and generator-only fields out of inputs. Evaluate merchant matching with pairwise precision and recall. On the same held-out histories, compare recurrence precision, recall, F1, and confusion matrices for the rules, timing-and-amount model, and hybrid model. Report false positives explicitly. For correctly detected series, measure absolute next-date error in days against the scheduled date. Report cadence-specific results and dataset composition so sparse classes are visible. Synthetic results alone cannot establish performance on real statements.
+The current rule misses 98 of 236 positive oracle groups in the first half: 21 have fewer than three observations, 47 fail the gap test, and 30 fail only the amount test. In the second half, the corresponding counts are 56 misses: 24, 10, and 22. Dropping to two payments produces 72 and 78 false positives, versus 3 and 4 for the current oracle rule. Widening the gap to seven days gives a useful first-half gain with only two additional false positives, but little second-half gain. Removing the amount cap gives more recall at 32 and 28 false positives. These results favor investigating calendar-aware gaps and amount variability by cadence rather than simply lowering the observation minimum or removing safeguards.
+
+Simple descriptor normalization does not consistently improve F1 over exact descriptions here. Group counts change substantially (3,668 exact versus 2,358 normalized in the first half), so group-level scores alone cannot establish matching quality; merges can also hide errors. A transformer has no measured benefit yet. Measure alias-pair precision and recall and end-to-end series detection before choosing embeddings.
+
+Limitations: this is one synthetic generator, with some merchant groups mixing recurring and discretionary purchases. The ground-truth merchant experiment leaks identity into grouping by design and cannot represent deployable performance. The positive-if-any group label can reward a detector that captures only part of a mixed series. The two windows are not independent account-disjoint samples. No next-date accuracy, cadence accuracy, calibration, or real-statement accuracy was measured.
+
+## Implementation plan and decision gates
+
+1. **Define the evaluation contract.** Fix an expense-only, account-scoped series definition; decide how mixed merchant histories and fewer-than-three-payment cases are labeled; and create transaction, series, merchant-pair, cadence, and next-date metrics. Establish account-disjoint train, validation, and untouched test splits. Keep all ground-truth merchant, category, stream, and generator fields outside inputs. Record coverage and class counts by cadence.
+2. **Build a trustworthy baseline.** Adapt CSV import to an explicit account/transaction schema and debit convention. Implement simple descriptor normalization and candidate grouping. Compare fixed-day gaps with calendar-aware weekly, biweekly, and monthly rules, and test robust amount variation on validation accounts. Retain the three-observation rule as the default until a lower threshold is supported by evidence. Report errors on the untouched test accounts only after choices are frozen.
+3. **Test merchant matching separately.** Assemble labeled same/different alias pairs with similar-name negatives and held-out merchants. Compare exact text, token normalization, and a lightweight string similarity method. Try a pretrained Sentence Transformer only if those baselines leave meaningful errors; choose its threshold on validation pairs. Then measure whether better pair matching improves full series detection without excessive false merges.
+4. **Test learned recurrence only after grouping is credible.** Compare a timing-and-amount model with the rules on identical candidate groups and splits. Add description embeddings only as an ablation and retain the hybrid if it improves the predeclared primary metric and false-positive rate on untouched accounts. A small PyTorch model is a candidate, not a requirement.
+5. **Expand the product after the evidence gate.** Implement next-date and cadence estimates, then text-based PDF import and a review interface. Treat scanned-PDF OCR as optional. Before real-data claims, verify MoneyVis provenance and license, annotate a suitable multi-account real sample, and evaluate account-disjoint generalization.
+
+The next implementation slice should be the evaluation contract and a calendar-aware rule experiment. The evidence does not yet justify training a transformer classifier or claiming that one rule setting generalizes.
 
 ## Prior external-data ideas
 
 The original progress report proposed exploring [Plaid Sandbox transactions](https://plaid.com/docs/sandbox/test-users/) as a synthetic integration check and the [Berka / PKDD 1999 financial data](https://sorry.vse.cz/~berka/challenge/pkdd1999.html) for timing-pattern research. Neither source is part of the recorded downloads or current evaluation. Standing-order links would need verification before treating them as recurrence labels.
-
-## Next steps
-
-Review the collected datasets' series and account semantics; build a labeled generator and merchant-alias pairs; implement matching and the two learned comparators; then run account-disjoint evaluation. Only after those results should the project claim an improvement over the baseline.

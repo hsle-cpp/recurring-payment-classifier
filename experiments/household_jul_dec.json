@@ -1,0 +1,158 @@
+{
+  "dataset": "household_budget_tiny",
+  "window": "2026-07-01..2026-12-31",
+  "unit": "account and merchant/descriptor group; positive if any labeled recurring transaction",
+  "included_debits": 6917,
+  "results": {
+    "oracle_merchant": {
+      "current_rule": {
+        "groups": 1413,
+        "tp": 180,
+        "fp": 4,
+        "fn": 56,
+        "tn": 1173,
+        "precision": 0.9783,
+        "recall": 0.7627,
+        "f1": 0.8571
+      },
+      "two_payments": {
+        "groups": 1413,
+        "tp": 198,
+        "fp": 78,
+        "fn": 38,
+        "tn": 1099,
+        "precision": 0.7174,
+        "recall": 0.839,
+        "f1": 0.7734
+      },
+      "gap_7_days": {
+        "groups": 1413,
+        "tp": 183,
+        "fp": 4,
+        "fn": 53,
+        "tn": 1173,
+        "precision": 0.9786,
+        "recall": 0.7754,
+        "f1": 0.8652
+      },
+      "no_amount_limit": {
+        "groups": 1413,
+        "tp": 202,
+        "fp": 28,
+        "fn": 34,
+        "tn": 1149,
+        "precision": 0.8783,
+        "recall": 0.8559,
+        "f1": 0.867
+      },
+      "diagnostics": {
+        "missed_positive_reasons": {
+          "fewer_than_three": 24,
+          "gap_rule": 10,
+          "amount_rule": 22
+        },
+        "positive_groups_mixed_with_nonrecurring": 4
+      }
+    },
+    "exact_descriptor": {
+      "current_rule": {
+        "groups": 3864,
+        "tp": 181,
+        "fp": 12,
+        "fn": 55,
+        "tn": 3616,
+        "precision": 0.9378,
+        "recall": 0.7669,
+        "f1": 0.8438
+      },
+      "two_payments": {
+        "groups": 3864,
+        "tp": 199,
+        "fp": 174,
+        "fn": 37,
+        "tn": 3454,
+        "precision": 0.5335,
+        "recall": 0.8432,
+        "f1": 0.6535
+      },
+      "gap_7_days": {
+        "groups": 3864,
+        "tp": 184,
+        "fp": 17,
+        "fn": 52,
+        "tn": 3611,
+        "precision": 0.9154,
+        "recall": 0.7797,
+        "f1": 0.8421
+      },
+      "no_amount_limit": {
+        "groups": 3864,
+        "tp": 203,
+        "fp": 55,
+        "fn": 33,
+        "tn": 3573,
+        "precision": 0.7868,
+        "recall": 0.8602,
+        "f1": 0.8219
+      },
+      "diagnostics": {
+        "missed_positive_reasons": {
+          "fewer_than_three": 26,
+          "gap_rule": 7,
+          "amount_rule": 22
+        },
+        "positive_groups_mixed_with_nonrecurring": 1
+      }
+    },
+    "normalized_descriptor": {
+      "current_rule": {
+        "groups": 2428,
+        "tp": 181,
+        "fp": 15,
+        "fn": 55,
+        "tn": 2177,
+        "precision": 0.9235,
+        "recall": 0.7669,
+        "f1": 0.838
+      },
+      "two_payments": {
+        "groups": 2428,
+        "tp": 199,
+        "fp": 158,
+        "fn": 37,
+        "tn": 2034,
+        "precision": 0.5574,
+        "recall": 0.8432,
+        "f1": 0.6712
+      },
+      "gap_7_days": {
+        "groups": 2428,
+        "tp": 184,
+        "fp": 18,
+        "fn": 52,
+        "tn": 2174,
+        "precision": 0.9109,
+        "recall": 0.7797,
+        "f1": 0.8402
+      },
+      "no_amount_limit": {
+        "groups": 2428,
+        "tp": 203,
+        "fp": 64,
+        "fn": 33,
+        "tn": 2128,
+        "precision": 0.7603,
+        "recall": 0.8602,
+        "f1": 0.8072
+      },
+      "diagnostics": {
+        "missed_positive_reasons": {
+          "fewer_than_three": 26,
+          "gap_rule": 7,
+          "amount_rule": 22
+        },
+        "positive_groups_mixed_with_nonrecurring": 1
+      }
+    }
+  }
+}
