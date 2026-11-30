@@ -8,9 +8,31 @@ their billing cycles from six months of bank or credit-card transactions.
 
 ## Current status
 
-The working prototype imports CSV transactions, normalizes supported merchant
-names, detects recurrence with timing and amount rules, and estimates the next
-payment date. Model training and transformer integration are planned.
+An experimental trained model accepts CSV and simple text-PDF statements with
+at least three calendar months of transactions. It returns likely recurring
+expenses with estimated cadence, next date, and a calibrated model score.
+The model was trained on synthetic data and is not validated for arbitrary
+real bank statements. See [Project documentation](PROJECT.md) for the current
+acceptance gate and evaluation results.
+
+Use Python 3.12 and install the pinned dependencies:
+
+```sh
+python -m pip install -r requirements.txt
+python -m recurring.analyze prototype/sample_statement.csv
+```
+
+For CSV, provide a date, description, and amount column (or a debit column).
+Common names such as `posted_date`, `descriptor`, and `account_id` are accepted.
+For a single signed amount column containing both charges and credits, specify
+`--expense-sign negative` or `--expense-sign positive`. Slash dates with
+ambiguous day and month order require `--date-format`. Text PDFs currently
+require one date-description-amount transaction per line; scanned PDFs and
+other layouts require conversion to CSV first. The analyzer uses the most
+recent 120 days per account. Load only the model file included with this
+repository, because joblib model files can execute code when loaded.
+
+The earlier rule-based prototype remains available:
 
 Run the baseline using Python 3:
 

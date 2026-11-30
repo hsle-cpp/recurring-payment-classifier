@@ -1,0 +1,69 @@
+import csv
+import tempfile
+import unittest
+from pathlib import Path
+
+import pymupdf
+
+from recurring.analyze import analyze
+
+
+class AnalyzeTests(unittest.TestCase):
+    def test_three_month_csv_returns_recurring_payments(self):
+        result = analyze(Path("prototype/sample_statement.csv"))
+        self.assertEqual(result["months"], 3)
+        self.assertIn("stream box", {item["merchant"] for item in result["recurring_payments"]})
+        self.assertTrue(all(0 <= item["confidence"] <= 1 for item in result["recurring_payments"]))
+
+    def test_text_pdf_rows_are_analyzed(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "statement.pdf"
+            document = pymupdf.open()
+            page = document.new_page()
+            text = "2026-01-05 Stream Box 14.99\n2026-02-05 Stream Box 14.99\n2026-03-05 Stream Box 14.99"
+            page.insert_text((72, 72), text)
+            document.save(path)
+            document.close()
+            result = analyze(path)
+            self.assertEqual(result["months"], 3)
+            self.assertEqual(result["expense_count"], 3)
+            self.assertIn("stream box", {item["merchant"] for item in result["recurring_payments"]})
+
+    def test_short_statement_rejected(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "short.csv"
+            with path.open("w", newline="") as stream:
+                writer = csv.writer(stream)
+                writer.writerows([["date", "description", "amount"], ["2026-01-05", "Rent", "100"],
+                                  ["2026-02-05", "Rent", "100"]])
+            with self.assertRaisesRegex(ValueError, "three calendar months"):
+                analyze(path)
+
+    def test_mixed_sign_requires_direction(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "mixed.csv"
+            with path.open("w", newline="") as stream:
+                writer = csv.writer(stream)
+                writer.writerows([["date", "description", "amount"], ["2026-01-05", "Rent", "-100"],
+                                  ["2026-02-05", "Salary", "500"], ["2026-03-05", "Rent", "-100"]])
+            with self.assertRaisesRegex(ValueError, "Mixed-sign"):
+                analyze(path)
+            self.assertEqual(analyze(path, expense_sign="negative")["expense_count"], 2)
+
+    def test_debit_credit_columns(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "bank.csv"
+            with path.open("w", newline="") as stream:
+                writer = csv.writer(stream)
+                writer.writerows([["Posted Date", "Transaction Description", "Debit", "Credit"],
+                                  ["2026-01-05", "Stream Box", "14.99", ""],
+                                  ["2026-02-05", "Stream Box", "14.99", ""],
+                                  ["2026-03-05", "Stream Box", "14.99", ""],
+                                  ["2026-03-06", "Payroll", "", "1000"]])
+            result = analyze(path)
+            self.assertEqual(result["expense_count"], 3)
+            self.assertIn("stream box", {item["merchant"] for item in result["recurring_payments"]})
+
+
+if __name__ == "__main__":
+    unittest.main()

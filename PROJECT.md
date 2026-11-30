@@ -6,9 +6,17 @@ Jayson Le · CS4210 Applied Project
 
 Identify recurring expense series in roughly six months of bank or credit-card transactions, then report the merchant, category, billing cadence, and estimated next payment date. The research question is whether transaction-description embeddings improve detection over timing and amount features alone. Variable merchant descriptions, skipped charges, date shifts, and changing amounts make this more difficult than finding identical transactions at fixed intervals.
 
+## Implementation acceptance gate (set before model training)
+
+The implementation target is a command-line statement analyzer that accepts at least three months of transactions, emits expense series with merchant, cadence, next expected date, and a calibrated confidence from 0 to 1, and explains rejected or unsupported inputs. It must accept common CSV column names and text-based PDF statements with extractable date, description, and amount rows. Scanned PDFs require OCR and are outside this initial gate; annual and other cadences with fewer than two observed charges must be marked insufficient evidence.
+
+Before test evaluation, split labeled synthetic accounts by customer or user (70% train, 15% validation, 15% untouched test), select all thresholds on validation only, and freeze the pipeline. On each of the Misata preview and Household Budget tiny untouched test sets, require transaction-level precision >= 0.90 and recall >= 0.80 for recurring debits on windows of at least three months, plus expected calibration error <= 0.10 over candidate probabilities. Also require a parser and end-to-end smoke test on independent three-month CSV and text-PDF fixtures. Report series-level matching, cadence accuracy, next-date error, unsupported formats, and all class counts even if the gate passes. Passing synthetic tests does not imply accuracy on arbitrary real banks; a real labeled multi-account validation set is required before such a claim.
+
 ## Current implementation
 
 The Python command-line prototype reads a CSV with `date`, `description`, and positive `amount` columns. It normalizes descriptions, assigns categories through a small fixed merchant lookup, and groups transactions by merchant and category. Its rule-based baseline requires at least three payments, gaps within three days of the median gap, and an amount range no greater than 30% of the median amount. It predicts the next date by adding the rounded median gap to the latest payment date.
+
+An experimental [statement analyzer](recurring/analyze.py) now reads common CSV columns and simple text-PDF rows, groups normalized descriptions within accounts, and applies a trained histogram gradient boosting classifier with isotonic calibration. It analyzes the latest 120 days per account and emits confidence, cadence, and next date. The model and [training script](experiments/train_recurrence.py) are included. The classifier runs on CPU; CUDA is available on the host but does not accelerate this scikit-learn estimator. Neural alternatives may use CUDA if later evidence warrants them.
 
 Run it with the included synthetic sample:
 
@@ -16,7 +24,18 @@ Run it with the included synthetic sample:
 python3 prototype/recurring_payments.py prototype/sample_statement.csv --labels prototype/sample_labels.csv
 ```
 
-The 21-transaction, eight-merchant sample yields precision, recall, and F1 of 0.75 each at the merchant level. It is a smoke test, not evidence of generalization. The baseline misses Mobile Net because it has only two payments and incorrectly flags Office Supply because separate purchases occur at regular intervals. The prototype does not yet implement learned merchant matching, a trained recurrence classifier, PDF import, or a user interface.
+The 21-transaction, eight-merchant sample yields precision, recall, and F1 of 0.75 each for the original rules at the merchant level. The trained model identifies only Stream Box on this sample: 1 true positive, 0 false positives, and 3 false negatives (recall 0.25). This separate-generator failure prevents a broad readiness claim. The original rules miss Mobile Net because it has only two payments and incorrectly flag Office Supply because separate purchases occur at regular intervals. A robust merchant matcher, general PDF import, and a user interface remain unimplemented.
+
+## Trained-model checkpoint
+
+The model uses transaction count, span, gap statistics, amount variability, day-of-month spread, and normalized description length. It trains on labeled debit groups from both synthetic sources in 120-day windows; only raw statement descriptions, dates, and amounts become features. Customer/user identities are hashed into 70/15/15 partitions per source, keeping all of a person's accounts together. Isotonic calibration and the decision threshold use validation data. The threshold selected with a validation precision floor of 0.95 is 0.45. Reproduce with `python experiments/train_recurrence.py` after restoring the downloads. See [model report](experiments/model_report.json).
+
+| Dataset | Test identities | Precision | Recall | Candidate-group ECE |
+| --- | ---: | ---: | ---: | ---: |
+| Household Budget tiny | 6 | .993 | .958 | .009 |
+| Misata preview | 15 | .927 | .885 | .005 |
+
+These numbers meet the numeric gate, but **the gate is not yet satisfied**: an earlier threshold was evaluated on these same test identities, so the later threshold choice cannot be called untouched confirmation. Candidate-group calibration also does not establish reliable confidence on real statements. The 21-row sample failure shows poor transfer beyond the two training generators. A fresh, independently labeled confirmation set and better cross-generator performance are required before stopping model development. Series-level matching and next-date error have not yet been evaluated.
 
 ## Data collected and reviewed
 
