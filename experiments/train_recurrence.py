@@ -13,6 +13,9 @@ import joblib
 import numpy as np
 from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.isotonic import IsotonicRegression
+from sklearn.linear_model import LogisticRegression
+
+from recurring.embeddings import MODEL_ID, MODEL_REVISION, encoder
 
 ROOT = Path(__file__).resolve().parents[1]
 RAW = ROOT / "data/raw"
@@ -127,6 +130,12 @@ def ece(rows, probabilities):
         for pairs in bins.values()), 4)
 
 
+def raw_probabilities(rows, numeric_model, text_model, vectors):
+    numeric = numeric_model.predict_proba([row["features"] for row in rows])[:, 1]
+    text = text_model.predict_proba([vectors[row["description"]] for row in rows])[:, 1]
+    return (numeric + text) / 2
+
+
 def main():
     rows = build()
     assignment = split_map(rows)
@@ -136,15 +145,25 @@ def main():
     model = HistGradientBoostingClassifier(max_iter=150, max_leaf_nodes=15, min_samples_leaf=25,
                                            random_state=42)
     model.fit([row["features"] for row in train], [row["label"] for row in train])
+    names = sorted({row["description"] for row in rows})
+    text_encoder = encoder()
+    vectors = dict(zip(names, text_encoder.encode(names, batch_size=256,
+                                                 show_progress_bar=False, normalize_embeddings=True)))
+    text_model = LogisticRegression(max_iter=500, class_weight="balanced")
+    text_model.fit([vectors[row["description"]] for row in train],
+                   [row["label"] for row in train])
     validation = partitions["validation"]
-    raw_validation = model.predict_proba([row["features"] for row in validation])[:, 1]
+    raw_validation = raw_probabilities(validation, model, text_model, vectors)
     calibration = IsotonicRegression(out_of_bounds="clip")
     calibration.fit(raw_validation, [row["label"] for row in validation])
     calibrated_validation = calibration.predict(raw_validation)
     eligible = [(t, metrics(validation, calibrated_validation, t)) for t in np.arange(.2, .91, .05)]
     acceptable = [(t, result) for t, result in eligible if result["precision"] >= .95]
     threshold = max(acceptable, key=lambda pair: pair[1]["recall"])[0] if acceptable else .9
-    report = {"features": FEATURES, "split": "sha256-ranked customer/user identities, 70/15/15 per source",
+    report = {"features": FEATURES, "model": "mean of numeric gradient boosting and frozen MiniLM embedding logistic probabilities",
+              "embedding_model": MODEL_ID, "embedding_revision": MODEL_REVISION,
+              "embedding_device": str(text_encoder.device),
+              "split": "sha256-ranked customer/user identities, 70/15/15 per source",
               "window_days": 120, "validation_precision_floor": .95,
               "threshold": round(float(threshold), 3),
               "identities": {name: {source: len({r["identity"] for r in part if r["source"] == source})
@@ -156,11 +175,12 @@ def main():
     report["validation"] = metrics(validation, calibrated_validation, threshold)
     for source in ("household", "misata"):
         test = [row for row in partitions["test"] if row["source"] == source]
-        probabilities = calibration.predict(model.predict_proba([row["features"] for row in test])[:, 1])
+        probabilities = calibration.predict(raw_probabilities(test, model, text_model, vectors))
         report[source] = {**metrics(test, probabilities, threshold), "ece": ece(test, probabilities),
                           "groups": len(test), "positive_groups": sum(row["label"] for row in test)}
     (ROOT / "experiments/model_report.json").write_text(json.dumps(report, indent=2) + "\n")
-    joblib.dump({"model": model, "calibration": calibration, "threshold": threshold,
+    joblib.dump({"model": model, "text_model": text_model,
+                 "calibration": calibration, "threshold": threshold,
                  "features": FEATURES}, ROOT / "experiments/recurrence_model.joblib")
     print(json.dumps(report, indent=2))
 

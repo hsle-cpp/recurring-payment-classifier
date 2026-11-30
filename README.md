@@ -18,9 +18,24 @@ acceptance gate and evaluation results.
 Use Python 3.12 and install the pinned dependencies:
 
 ```sh
+python -m venv .venv
+```
+
+On a supported NVIDIA system, install the CUDA build of PyTorch first:
+
+```sh
+python -m pip install torch==2.14.1 --index-url https://download.pytorch.org/whl/cu130
+```
+
+Then install the remaining dependencies and run the analyzer:
+
+```sh
 python -m pip install -r requirements.txt
 python -m recurring.analyze prototype/sample_statement.csv
 ```
+
+The frozen MiniLM encoder downloads on first use. Training and inference use
+CUDA when PyTorch reports an available GPU, otherwise CPU.
 
 For CSV, provide a date, description, and amount column (or a debit column).
 Common names such as `posted_date`, `descriptor`, and `account_id` are accepted.

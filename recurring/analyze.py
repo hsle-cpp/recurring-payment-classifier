@@ -12,6 +12,7 @@ from statistics import median
 import joblib
 
 from experiments.train_recurrence import features, key
+from recurring.embeddings import encoder
 
 ROOT = Path(__file__).resolve().parents[1]
 DATE_FIELDS = ("date", "posted_date", "transaction_date", "posting date")
@@ -130,11 +131,18 @@ def analyze(path, date_format=None, expense_sign="auto"):
         groups[(item[0], key(item[2]))].append(item)
     bundle = joblib.load(ROOT / "experiments/recurrence_model.joblib")
     results = []
-    for (account, merchant), items in groups.items():
-        if not merchant or len(items) < 2:
-            continue
-        probability = float(bundle["calibration"].predict(
-            bundle["model"].predict_proba([features(items)])[:, 1])[0])
+    candidates = [((account, merchant), items) for (account, merchant), items in groups.items()
+                  if merchant and len(items) >= 2]
+    if candidates:
+        numeric = bundle["model"].predict_proba([features(items) for _, items in candidates])[:, 1]
+        embeddings = encoder().encode([merchant for (_, merchant), _ in candidates],
+                                      batch_size=256, normalize_embeddings=True)
+        text = bundle["text_model"].predict_proba(embeddings)[:, 1]
+        probabilities = bundle["calibration"].predict((numeric + text) / 2)
+    else:
+        probabilities = []
+    for ((account, merchant), items), probability in zip(candidates, probabilities):
+        probability = float(probability)
         if probability < bundle["threshold"]:
             continue
         dates = sorted(item[1] for item in items)

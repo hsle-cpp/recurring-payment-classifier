@@ -10,10 +10,14 @@
     "day_spread",
     "text_length"
   ],
+  "model": "mean of numeric gradient boosting and frozen MiniLM embedding logistic probabilities",
+  "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+  "embedding_revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+  "embedding_device": "cuda:0",
   "split": "sha256-ranked customer/user identities, 70/15/15 per source",
   "window_days": 120,
   "validation_precision_floor": 0.95,
-  "threshold": 0.45,
+  "threshold": 0.5,
   "identities": {
     "train": {
       "household": 28,
@@ -43,32 +47,32 @@
     }
   },
   "validation": {
-    "tp": 2316,
-    "fp": 101,
-    "fn": 321,
-    "tn": 13664,
-    "precision": 0.9582,
-    "recall": 0.8783
+    "tp": 2534,
+    "fp": 103,
+    "fn": 103,
+    "tn": 13662,
+    "precision": 0.9609,
+    "recall": 0.9609
   },
   "household": {
-    "tp": 429,
-    "fp": 3,
-    "fn": 19,
-    "tn": 1550,
-    "precision": 0.9931,
-    "recall": 0.9576,
-    "ece": 0.0089,
+    "tp": 444,
+    "fp": 12,
+    "fn": 4,
+    "tn": 1541,
+    "precision": 0.9737,
+    "recall": 0.9911,
+    "ece": 0.0069,
     "groups": 888,
     "positive_groups": 116
   },
   "misata": {
-    "tp": 3404,
-    "fp": 269,
-    "fn": 441,
-    "tn": 23407,
-    "precision": 0.9268,
-    "recall": 0.8853,
-    "ece": 0.0046,
+    "tp": 3608,
+    "fp": 261,
+    "fn": 237,
+    "tn": 23415,
+    "precision": 0.9325,
+    "recall": 0.9384,
+    "ece": 0.0103,
     "groups": 12970,
     "positive_groups": 1222
   }

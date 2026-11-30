@@ -16,7 +16,7 @@ Before test evaluation, split labeled synthetic accounts by customer or user (70
 
 The Python command-line prototype reads a CSV with `date`, `description`, and positive `amount` columns. It normalizes descriptions, assigns categories through a small fixed merchant lookup, and groups transactions by merchant and category. Its rule-based baseline requires at least three payments, gaps within three days of the median gap, and an amount range no greater than 30% of the median amount. It predicts the next date by adding the rounded median gap to the latest payment date.
 
-An experimental [statement analyzer](recurring/analyze.py) now reads common CSV columns and simple text-PDF rows, groups normalized descriptions within accounts, and applies a trained histogram gradient boosting classifier with isotonic calibration. It analyzes the latest 120 days per account and emits confidence, cadence, and next date. The model and [training script](experiments/train_recurrence.py) are included. The classifier runs on CPU; CUDA is available on the host but does not accelerate this scikit-learn estimator. Neural alternatives may use CUDA if later evidence warrants them.
+An experimental [statement analyzer](recurring/analyze.py) now reads common CSV columns and simple text-PDF rows, groups normalized descriptions within accounts, and combines a trained numeric classifier with a text classifier over frozen MiniLM embeddings. Isotonic calibration maps the combined score to a candidate-group probability. It analyzes the latest 120 days per account and emits confidence, cadence, and next date. The numeric classifier runs on CPU; the MiniLM encoder ran on the local NVIDIA GPU through CUDA. The model and [training script](experiments/train_recurrence.py) are included.
 
 Run it with the included synthetic sample:
 
@@ -24,18 +24,18 @@ Run it with the included synthetic sample:
 python3 prototype/recurring_payments.py prototype/sample_statement.csv --labels prototype/sample_labels.csv
 ```
 
-The 21-transaction, eight-merchant sample yields precision, recall, and F1 of 0.75 each for the original rules at the merchant level. The trained model identifies only Stream Box on this sample: 1 true positive, 0 false positives, and 3 false negatives (recall 0.25). This separate-generator failure prevents a broad readiness claim. The original rules miss Mobile Net because it has only two payments and incorrectly flag Office Supply because separate purchases occur at regular intervals. A robust merchant matcher, general PDF import, and a user interface remain unimplemented.
+The 21-transaction, eight-merchant sample yields precision, recall, and F1 of 0.75 each for the original rules at the merchant level. The current combined model identifies all four labeled recurring merchants and none of the four nonrecurring merchants. This tiny sample is a smoke test, not a generalization estimate. The original rules miss Mobile Net because it has only two payments and incorrectly flag Office Supply because separate purchases occur at regular intervals. A robust merchant matcher, general PDF import, and a user interface remain unimplemented.
 
 ## Trained-model checkpoint
 
-The model uses transaction count, span, gap statistics, amount variability, day-of-month spread, and normalized description length. It trains on labeled debit groups from both synthetic sources in 120-day windows; only raw statement descriptions, dates, and amounts become features. Customer/user identities are hashed into 70/15/15 partitions per source, keeping all of a person's accounts together. Isotonic calibration and the decision threshold use validation data. The threshold selected with a validation precision floor of 0.95 is 0.45. Reproduce with `python experiments/train_recurrence.py` after restoring the downloads. See [model report](experiments/model_report.json).
+The numeric branch uses transaction count, span, gap statistics, amount variability, day-of-month spread, and normalized description length. A logistic text branch uses frozen `all-MiniLM-L6-v2` embeddings at a pinned model revision. The branches' probabilities are averaged before calibration. Training uses labeled debit groups from both synthetic sources in 120-day windows; only raw statement descriptions, dates, and amounts become features. Customer/user identities are hashed into 70/15/15 partitions per source, keeping all of a person's accounts together. Isotonic calibration and the decision threshold use validation data. The threshold selected with a validation precision floor of 0.95 is 0.50. Reproduce with `python -m experiments.train_recurrence` after restoring the downloads. See [model report](experiments/model_report.json).
 
 | Dataset | Test identities | Precision | Recall | Candidate-group ECE |
 | --- | ---: | ---: | ---: | ---: |
-| Household Budget tiny | 6 | .993 | .958 | .009 |
-| Misata preview | 15 | .927 | .885 | .005 |
+| Household Budget tiny | 6 | .974 | .991 | .007 |
+| Misata preview | 15 | .933 | .938 | .010 |
 
-These numbers meet the numeric gate, but **the gate is not yet satisfied**: an earlier threshold was evaluated on these same test identities, so the later threshold choice cannot be called untouched confirmation. Candidate-group calibration also does not establish reliable confidence on real statements. The 21-row sample failure shows poor transfer beyond the two training generators. A fresh, independently labeled confirmation set and better cross-generator performance are required before stopping model development. Series-level matching and next-date error have not yet been evaluated.
+These numbers meet the numeric gate, but **the gate is not yet satisfied**: earlier models and thresholds were evaluated on these same test identities, so the current result cannot be called untouched confirmation. Candidate-group calibration also does not establish reliable confidence on real statements. The tiny separate-generator sample now passes, but a fresh, independently labeled confirmation set is required before stopping model development. Series-level matching and next-date error have not yet been evaluated.
 
 ## Data collected and reviewed
 
