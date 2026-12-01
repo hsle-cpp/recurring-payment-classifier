@@ -13,6 +13,16 @@ def baseline(text):
     return " ".join(re.findall(r"[a-z]+", text.casefold()))
 
 
+def strip_reference_codes(text):
+    return key(text)
+
+
+def cleaned(text):
+    chunks = baseline(text).split()
+    kept = [chunk for chunk in chunks if chunk not in {"com", "membership", "usa", "sg", "inc", "llc", "web", "id"}]
+    return " ".join(kept or chunks)
+
+
 def read(path):
     with path.open(encoding="utf-8-sig", newline="") as source:
         return list(csv.DictReader(source))
@@ -20,7 +30,8 @@ def read(path):
 
 def evaluate(source, records):
     result = {}
-    for name, normalizer in (("baseline", baseline), ("cleaned", key)):
+    for name, normalizer in (("baseline", baseline), ("cleaned", cleaned),
+                             ("reference_codes_removed", strip_reference_codes)):
         groups = defaultdict(set)
         series = defaultdict(set)
         for account, description, merchant, stream in records:

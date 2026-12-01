@@ -91,6 +91,21 @@ class AnalyzeTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "finite"):
                 analyze(path)
 
+    def test_introductory_price_followed_by_monthly_charges(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "trial.csv"
+            with path.open("w", newline="") as stream:
+                writer = csv.writer(stream)
+                writer.writerows([["date", "description", "amount"],
+                                  ["2026-06-28", "Audible*VWLSOMLR8", "0.99"],
+                                  ["2026-07-28", "Audible*I0IKL3C9B", "14.95"],
+                                  ["2026-08-28", "Audible*W88LF7VT0", "14.95"],
+                                  ["2026-09-28", "Audible*B68CMP9IF", "14.95"]])
+            result = analyze(path)
+            match = next(item for item in result["recurring_payments"] if item["merchant"] == "audible")
+            self.assertEqual(match["count"], 4)
+            self.assertEqual(match["cadence"], "monthly")
+
 
 if __name__ == "__main__":
     unittest.main()

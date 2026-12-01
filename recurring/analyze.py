@@ -5,6 +5,7 @@ import csv
 import json
 import math
 import re
+import unicodedata
 from collections import defaultdict
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -14,22 +15,46 @@ import joblib
 
 from recurring.embeddings import encoder
 from recurring.features import features, key
+from recurring.scoring import combine_probabilities, numeric_probabilities
 
 ROOT = Path(__file__).resolve().parents[1]
-DATE_FIELDS = ("date", "posted_date", "transaction_date", "posting date")
-DESCRIPTION_FIELDS = ("description", "descriptor", "merchant", "transaction description")
-AMOUNT_FIELDS = ("amount", "transaction amount")
-DEBIT_FIELDS = ("debit", "withdrawal", "money out")
+DATE_FIELDS = ("date", "posted_date", "transaction_date", "posting date", "txn date", "value date", "data", "data lancamento")
+DESCRIPTION_FIELDS = ("description", "descriptor", "merchant", "transaction description", "narration", "particulars", "memo", "payee", "historico", "descricao")
+AMOUNT_FIELDS = ("amount", "transaction amount", "valor")
+DEBIT_FIELDS = ("debit", "withdrawal", "money out", "debito")
 ACCOUNT_FIELDS = ("account_id", "account", "account number")
 PDF_ROW = re.compile(r"^\s*(\d{4}-\d{2}-\d{2}|\d{1,2}/\d{1,2}/\d{4})\s+(.+?)\s+(-?\$?[\d,]+\.\d{2})\s*$")
 
 
 def field(names, options, required=True):
-    found = next((names[option.replace("_", " ")] for option in options
-                  if option.replace("_", " ") in names), None)
+    found = next((original for option in options for normalized, original in names.items()
+                  if normalized == option.replace("_", " ") or normalized.startswith(option.replace("_", " ") + " ")), None)
     if required and found is None:
         raise ValueError(f"Missing required column; expected one of: {', '.join(options)}")
     return found
+
+
+def normalize_header(value):
+    plain = unicodedata.normalize("NFKD", value.casefold())
+    plain = "".join(char for char in plain if not unicodedata.combining(char))
+    return " ".join(re.findall(r"[a-z0-9]+", plain))
+
+
+def infer_date_format(values):
+    first_late = second_late = False
+    for value in values:
+        match = re.fullmatch(r"\s*(\d{1,2})/(\d{1,2})/\d{4}\s*", value or "")
+        if match:
+            first, second = map(int, match.groups())
+            first_late |= first > 12
+            second_late |= second > 12
+    if first_late and second_late:
+        raise ValueError("Conflicting slash-date order; pass --date-format")
+    if first_late:
+        return "%d/%m/%Y"
+    if second_late:
+        return "%m/%d/%Y"
+    return None
 
 
 def parse_date(value, date_format):
@@ -47,9 +72,21 @@ def parse_date(value, date_format):
 
 
 def parse_amount(value):
-    cleaned = value.strip().replace(",", "").replace("$", "")
+    cleaned = value.strip().replace("R$", "").replace("$", "").replace("€", "").replace("£", "").strip()
     if cleaned.startswith("(") and cleaned.endswith(")"):
         cleaned = "-" + cleaned[1:-1]
+    if cleaned.endswith("-"):
+        cleaned = "-" + cleaned[:-1]
+    if cleaned.endswith((" D", " C")):
+        suffix = cleaned[-1]
+        cleaned = cleaned[:-2]
+        if suffix == "D":
+            cleaned = "-" + cleaned.lstrip("-")
+    if "," in cleaned and "." in cleaned:
+        cleaned = cleaned.replace(".", "").replace(",", ".") if cleaned.rfind(",") > cleaned.rfind(".") else cleaned.replace(",", "")
+    elif "," in cleaned:
+        cleaned = cleaned.replace(",", ".")
+    cleaned = cleaned.replace(" ", "")
     amount = float(cleaned)
     if not math.isfinite(amount):
         raise ValueError("Amounts must be finite")
@@ -57,27 +94,44 @@ def parse_amount(value):
 
 
 def load_csv(path, date_format):
-    with path.open(encoding="utf-8-sig", newline="") as source:
-        reader = csv.DictReader(source)
-        names = {re.sub(r"[\s_]+", " ", name.strip().casefold()): name
-                 for name in reader.fieldnames or []}
-        date_col = field(names, DATE_FIELDS)
-        text_col = field(names, DESCRIPTION_FIELDS)
-        amount_col = field(names, AMOUNT_FIELDS, False)
-        debit_col = field(names, DEBIT_FIELDS, False)
-        if not amount_col and not debit_col:
-            raise ValueError("Expected an amount or debit column")
-        account_col = field(names, ACCOUNT_FIELDS, False)
-        rows = []
-        for row in reader:
-            if amount_col:
-                amount = parse_amount(row[amount_col])
-            else:
-                debit = parse_amount(row[debit_col]) if row[debit_col].strip() else 0
-                amount = -abs(debit) if debit else 0
-            rows.append((row[account_col] if account_col else "statement",
-                         parse_date(row[date_col], date_format), row[text_col], amount))
-        return rows
+    content = path.read_bytes()
+    try:
+        lines = content.decode("utf-8-sig").splitlines()
+    except UnicodeDecodeError:
+        lines = content.decode("cp1252").splitlines()
+    for index, line in enumerate(lines[:30]):
+        for delimiter in (",", ";", "\t", "|"):
+            header = next(csv.reader([line], delimiter=delimiter))
+            names = {normalize_header(name): name for name in header}
+            if (field(names, DATE_FIELDS, False) and field(names, DESCRIPTION_FIELDS, False)
+                    and (field(names, AMOUNT_FIELDS, False) or field(names, DEBIT_FIELDS, False))):
+                break
+        else:
+            continue
+        break
+    else:
+        raise ValueError("No supported date, description, and amount/debit header found in first 30 lines")
+    reader = csv.DictReader(lines[index:], delimiter=delimiter)
+    with_rows = list(reader)
+    if date_format is None:
+        date_format = infer_date_format([row[field(names, DATE_FIELDS)] for row in with_rows])
+    date_col = field(names, DATE_FIELDS)
+    text_col = field(names, DESCRIPTION_FIELDS)
+    amount_col = field(names, AMOUNT_FIELDS, False)
+    debit_col = field(names, DEBIT_FIELDS, False)
+    account_col = field(names, ACCOUNT_FIELDS, False)
+    rows = []
+    for row in with_rows:
+        if not row.get(date_col, "").strip() or row.get(text_col, "").strip().casefold().startswith(("total", "saldo")):
+            continue
+        if amount_col:
+            amount = parse_amount(row[amount_col])
+        else:
+            debit = parse_amount(row[debit_col]) if row[debit_col].strip() else 0
+            amount = -abs(debit) if debit else 0
+        rows.append((row[account_col] if account_col else "statement",
+                     parse_date(row[date_col], date_format), row[text_col], amount))
+    return rows
 
 
 def load_pdf(path, date_format):
@@ -138,11 +192,12 @@ def analyze(path, date_format=None, expense_sign="auto"):
     candidates = [((account, merchant), items) for (account, merchant), items in groups.items()
                   if merchant and len(items) >= 2]
     if candidates:
-        numeric = bundle["model"].predict_proba([features(items) for _, items in candidates])[:, 1]
+        numeric = numeric_probabilities(bundle["model"], [items for _, items in candidates])
         embeddings = encoder().encode([merchant for (_, merchant), _ in candidates],
                                       batch_size=256, normalize_embeddings=True)
         text = bundle["text_model"].predict_proba(embeddings)[:, 1]
-        probabilities = bundle["calibration"].predict((numeric + text) / 2)
+        probabilities = bundle["calibration"].predict(
+            combine_probabilities(numeric, text, [items for _, items in candidates]))
     else:
         probabilities = []
     for ((account, merchant), items), probability in zip(candidates, probabilities):

@@ -16,6 +16,7 @@ from sklearn.linear_model import LogisticRegression
 
 from recurring.embeddings import MODEL_ID, MODEL_REVISION, encoder
 from recurring.features import FEATURES, features, key
+from recurring.scoring import combine_probabilities, numeric_probabilities
 
 ROOT = Path(__file__).resolve().parents[1]
 RAW = ROOT / "data/raw"
@@ -157,9 +158,9 @@ def series_metrics(rows, probabilities, threshold, dates_by_series, cadence_by_s
 
 
 def raw_probabilities(rows, numeric_model, text_model, vectors):
-    numeric = numeric_model.predict_proba([row["features"] for row in rows])[:, 1]
+    numeric = numeric_probabilities(numeric_model, [row["items"] for row in rows])
     text = text_model.predict_proba([vectors[row["description"]] for row in rows])[:, 1]
-    return (numeric + text) / 2
+    return combine_probabilities(numeric, text, [row["items"] for row in rows])
 
 
 def main():

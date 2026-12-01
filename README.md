@@ -38,10 +38,14 @@ The frozen MiniLM encoder downloads on first use. Training and inference use
 CUDA when PyTorch reports an available GPU, otherwise CPU.
 
 For CSV, provide a date, description, and amount column (or a debit column).
-Common names such as `posted_date`, `descriptor`, and `account_id` are accepted.
+Common names such as `posted_date`, `descriptor`, and `account_id` are accepted,
+along with selected Portuguese headers. The importer handles comma, semicolon,
+tab, or pipe delimiters, short preambles, UTF-8 or Windows-1252 text, and common
+decimal-comma amounts.
 For a single signed amount column containing both charges and credits, specify
 `--expense-sign negative` or `--expense-sign positive`. Slash dates with
-ambiguous day and month order require `--date-format`. Text PDFs currently
+ambiguous day and month order require `--date-format`; otherwise the importer
+infers order from unambiguous dates in the file. Text PDFs currently
 require one date-description-amount transaction per line; scanned PDFs and
 other layouts require conversion to CSV first. The analyzer uses the most
 recent 120 days per account. Load only the model file included with this
