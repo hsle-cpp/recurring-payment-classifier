@@ -28,14 +28,18 @@ The 21-transaction, eight-merchant sample yields precision, recall, and F1 of 0.
 
 ## Trained-model checkpoint
 
-The numeric branch uses transaction count, span, gap statistics, amount variability, day-of-month spread, and normalized description length. A logistic text branch uses frozen `all-MiniLM-L6-v2` embeddings at a pinned model revision. The branches' probabilities are averaged before calibration. Training uses labeled debit groups from both synthetic sources in 120-day windows; only raw statement descriptions, dates, and amounts become features. Customer/user identities are hashed into 70/15/15 partitions per source, keeping all of a person's accounts together. Isotonic calibration and the decision threshold use validation data. The threshold selected with a validation precision floor of 0.95 is 0.50. Reproduce with `python -m experiments.train_recurrence` after restoring the downloads. See [model report](experiments/model_report.json).
+The numeric branch uses transaction count, span, gap statistics, amount variability, day-of-month spread, and normalized description length. A logistic text branch uses frozen `all-MiniLM-L6-v2` embeddings at a pinned model revision. The branches' probabilities are averaged before calibration. Training uses labeled debit groups from both synthetic sources in 120-day windows; only raw statement descriptions, dates, and amounts become features. Customer/user identities are hashed into 70/15/15 partitions per source, keeping all of a person's accounts together. Isotonic calibration and the decision threshold use validation data. The threshold selected with a validation precision floor of 0.95 is 0.45. Reproduce with `python -m experiments.train_recurrence` after restoring the downloads. See [model report](experiments/model_report.json).
 
 | Dataset | Test identities | Precision | Recall | Candidate-group ECE |
 | --- | ---: | ---: | ---: | ---: |
-| Household Budget tiny | 6 | .974 | .991 | .007 |
-| Misata preview | 15 | .933 | .938 | .010 |
+| Household Budget tiny | 6 | 1.000 | .991 | .007 |
+| Misata preview | 15 | .936 | .929 | .009 |
 
-These numbers meet the numeric gate, but **the gate is not yet satisfied**: earlier models and thresholds were evaluated on these same test identities, so the current result cannot be called untouched confirmation. Candidate-group calibration also does not establish reliable confidence on real statements. The tiny separate-generator sample now passes, but a fresh, independently labeled confirmation set is required before stopping model development. Series-level matching and next-date error have not yet been evaluated.
+At the account-window series level, the model detects 112/116 Household series and 963/1,033 Misata series. Among matched groups with a supported cadence label, cadence accuracy is 101/101 and 874/890 respectively. Median absolute error against the next **observed** occurrence is one day for 67 Household cases and two days for 764 Misata cases; this is not an evaluation against a contractual scheduled date, and cases without a later occurrence are excluded.
+
+The public [Subscription Leak Finder synthetic sample](https://github.com/Calebshuen/bank_statement_leak_finder/blob/main/sample_statement.csv) supplied a separate development check (SHA-256 `de077fc0d16ca03c5f6bfd2a2567e6f47d015af081b39a164f188d5a8f6626e8`). The frozen model found four recurring merchant groups, but split `NETFLIX.COM` from `NETFLIX *MEMBERSHIP`, making the reported Netflix cadence about 46 days. A noise-token grouping change merged them without increasing merchant-ID collision groups in either training source: Household remained 0/3,774 and Misata remained 689/32,781. The rerun reports four monthly groups. This public sample is now development data and cannot serve as fresh confirmation.
+
+These numbers meet the numeric gate, but **the gate is not yet satisfied**: earlier models and thresholds were evaluated on these same test identities, so the current result cannot be called untouched confirmation. Candidate-group calibration does not establish reliable confidence on real statements. The two small separate-generator samples are development checks. A fresh, independently labeled confirmation set and broader statement-format checks are required before stopping model development.
 
 ## Data collected and reviewed
 

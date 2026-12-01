@@ -3,7 +3,6 @@
 import csv
 import hashlib
 import json
-import re
 from collections import defaultdict
 from datetime import date, timedelta
 from pathlib import Path
@@ -16,20 +15,13 @@ from sklearn.isotonic import IsotonicRegression
 from sklearn.linear_model import LogisticRegression
 
 from recurring.embeddings import MODEL_ID, MODEL_REVISION, encoder
+from recurring.features import FEATURES, features, key
 
 ROOT = Path(__file__).resolve().parents[1]
 RAW = ROOT / "data/raw"
-FEATURES = ["count", "span", "median_gap", "gap_mad", "gap_max_deviation",
-            "amount_cv", "amount_range", "day_spread", "text_length"]
-
-
 def read(path):
     with path.open(encoding="utf-8-sig", newline="") as source:
         yield from csv.DictReader(source)
-
-
-def key(text):
-    return " ".join(re.findall(r"[a-z]+", text.casefold()))
 
 
 def split_map(rows):
@@ -75,22 +67,6 @@ def input_rows():
     yield from windows(misata, "misata")
 
 
-def features(items):
-    ordered = sorted(items, key=lambda item: item[1])
-    days = [item[1] for item in ordered]
-    amounts = [item[3] for item in ordered]
-    gaps = [(b - a).days for a, b in zip(days, days[1:])]
-    typical_gap = median(gaps) if gaps else 0
-    typical_amount = median(amounts)
-    return [len(items), (days[-1] - days[0]).days, typical_gap,
-            median(abs(g - typical_gap) for g in gaps) if gaps else 0,
-            max((abs(g - typical_gap) for g in gaps), default=0),
-            float(np.std(amounts)) / typical_amount if typical_amount else 0,
-            (max(amounts) - min(amounts)) / typical_amount if typical_amount else 0,
-            float(np.std([day.day for day in days])),
-            len(key(items[0][2]))]
-
-
 def build():
     groups = defaultdict(list)
     for source, account, window, row in input_rows():
@@ -128,6 +104,56 @@ def ece(rows, probabilities):
     return round(sum(len(pairs) / len(rows) * abs(
         np.mean([label for label, _ in pairs]) - np.mean([p for _, p in pairs]))
         for pairs in bins.values()), 4)
+
+
+def predicted_cadence(gap):
+    if 6 <= gap <= 8:
+        return "weekly"
+    if 12 <= gap <= 17:
+        return "biweekly"
+    if 25 <= gap <= 35:
+        return "monthly"
+    if 80 <= gap <= 100:
+        return "quarterly"
+    return "other"
+
+
+def series_metrics(rows, probabilities, threshold, dates_by_series, cadence_by_series):
+    true_series = {(row["account"], row["window"], item[4]) for row in rows
+                   for item in row["items"] if item[4]}
+    detected = set()
+    predicted_groups = matched_groups = cadence_correct = cadence_count = 0
+    date_errors = []
+    for row, probability in zip(rows, probabilities):
+        if probability < threshold:
+            continue
+        predicted_groups += 1
+        streams = {item[4] for item in row["items"] if item[4]}
+        if not streams:
+            continue
+        matched_groups += 1
+        detected.update((row["account"], row["window"], stream) for stream in streams)
+        if len(streams) != 1 or len(row["items"]) < 2:
+            continue
+        stream = next(iter(streams))
+        days = sorted(item[1] for item in row["items"])
+        gap = median((b - a).days for a, b in zip(days, days[1:]))
+        expected_cadence = cadence_by_series.get(stream, "other")
+        if expected_cadence in {"weekly", "biweekly", "monthly", "quarterly"}:
+            cadence_count += 1
+            cadence_correct += predicted_cadence(gap) == expected_cadence
+        future = [day for day in dates_by_series[row["account"], stream] if day > days[-1]]
+        if future:
+            date_errors.append(abs((days[-1] + timedelta(days=round(gap)) - min(future)).days))
+    return {"labeled_account_window_series": len(true_series),
+            "detected_series": len(detected & true_series),
+            "series_recall": round(len(detected & true_series) / len(true_series), 4) if true_series else 0,
+            "predicted_groups": predicted_groups, "groups_matching_a_labeled_series": matched_groups,
+            "group_precision": round(matched_groups / predicted_groups, 4) if predicted_groups else 0,
+            "cadence_correct": cadence_correct, "cadence_evaluated": cadence_count,
+            "cadence_accuracy": round(cadence_correct / cadence_count, 4) if cadence_count else None,
+            "next_observed_date_evaluated": len(date_errors),
+            "next_observed_date_median_absolute_error_days": median(date_errors) if date_errors else None}
 
 
 def raw_probabilities(rows, numeric_model, text_model, vectors):
@@ -173,11 +199,22 @@ def main():
                                 for source in ("household", "misata")}
                          for name, part in partitions.items()}, "validation": {}}
     report["validation"] = metrics(validation, calibrated_validation, threshold)
+    cadence_by_source = {
+        "household": {r["rec_id"]: r["cadence"].casefold() for r in read(RAW / "household_budget_tiny/ground_truth/recurring_series.csv")},
+        "misata": {r["stream_id"]: r["frequency"].casefold() for r in read(RAW / "misata_preview/us-bank-transactions-preview/recurring_streams.csv")},
+    }
+    dates_by_source = {"household": defaultdict(list), "misata": defaultdict(list)}
+    for row in rows:
+        for item in row["items"]:
+            if item[4]:
+                dates_by_source[row["source"]][row["account"], item[4]].append(item[1])
     for source in ("household", "misata"):
         test = [row for row in partitions["test"] if row["source"] == source]
         probabilities = calibration.predict(raw_probabilities(test, model, text_model, vectors))
         report[source] = {**metrics(test, probabilities, threshold), "ece": ece(test, probabilities),
-                          "groups": len(test), "positive_groups": sum(row["label"] for row in test)}
+                          "groups": len(test), "positive_groups": sum(row["label"] for row in test),
+                          "series": series_metrics(test, probabilities, threshold,
+                                                   dates_by_source[source], cadence_by_source[source])}
     (ROOT / "experiments/model_report.json").write_text(json.dumps(report, indent=2) + "\n")
     joblib.dump({"model": model, "text_model": text_model,
                  "calibration": calibration, "threshold": threshold,

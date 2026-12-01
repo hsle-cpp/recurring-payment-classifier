@@ -3,6 +3,7 @@
 import argparse
 import csv
 import json
+import math
 import re
 from collections import defaultdict
 from datetime import date, datetime, timedelta
@@ -11,8 +12,8 @@ from statistics import median
 
 import joblib
 
-from experiments.train_recurrence import features, key
 from recurring.embeddings import encoder
+from recurring.features import features, key
 
 ROOT = Path(__file__).resolve().parents[1]
 DATE_FIELDS = ("date", "posted_date", "transaction_date", "posting date")
@@ -49,7 +50,10 @@ def parse_amount(value):
     cleaned = value.strip().replace(",", "").replace("$", "")
     if cleaned.startswith("(") and cleaned.endswith(")"):
         cleaned = "-" + cleaned[1:-1]
-    return float(cleaned)
+    amount = float(cleaned)
+    if not math.isfinite(amount):
+        raise ValueError("Amounts must be finite")
+    return amount
 
 
 def load_csv(path, date_format):

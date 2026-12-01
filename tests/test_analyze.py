@@ -64,6 +64,33 @@ class AnalyzeTests(unittest.TestCase):
             self.assertEqual(result["expense_count"], 3)
             self.assertIn("stream box", {item["merchant"] for item in result["recurring_payments"]})
 
+    def test_descriptor_suffix_alias_keeps_monthly_cadence(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "aliases.csv"
+            with path.open("w", newline="") as stream:
+                writer = csv.writer(stream)
+                writer.writerows([["date", "description", "amount"],
+                                  ["2026-03-05", "NETFLIX.COM", "15.99"],
+                                  ["2026-04-03", "NETFLIX *MEMBERSHIP", "15.99"],
+                                  ["2026-05-07", "NETFLIX.COM", "15.99"],
+                                  ["2026-06-06", "Netflix.com", "15.99"]])
+            result = analyze(path)
+            match = next(item for item in result["recurring_payments"] if item["merchant"] == "netflix")
+            self.assertEqual(match["count"], 4)
+            self.assertEqual(match["cadence"], "monthly")
+
+    def test_nonfinite_amount_rejected(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "invalid.csv"
+            with path.open("w", newline="") as stream:
+                writer = csv.writer(stream)
+                writer.writerows([["date", "description", "amount"],
+                                  ["2026-01-05", "Rent", "100"],
+                                  ["2026-02-05", "Rent", "nan"],
+                                  ["2026-03-05", "Rent", "100"]])
+            with self.assertRaisesRegex(ValueError, "finite"):
+                analyze(path)
+
 
 if __name__ == "__main__":
     unittest.main()
