@@ -1,0 +1,78 @@
+{
+  "source": "mbazouz/synthetic-bank-dataset",
+  "source_commit": "7418fa18ebc261c81a0133ead633d63e84a03cf9",
+  "source_sha256": "df49a18df77809d38abd1611fd68fdb6b5073eb45d4230fac078129509815c0a",
+  "truth_definition": "is_subscription or recurring rent/loan subcategory; debit transactions only",
+  "total_source_rows": 49686,
+  "eligible_accounts": 160,
+  "mixed_truth_groups": 105,
+  "predicted_groups": 621,
+  "overall": {
+    "counts": {
+      "FN": 882,
+      "FP": 1114,
+      "TN": 27614,
+      "TP": 1099
+    },
+    "precision": 0.4966,
+    "recall": 0.5548
+  },
+  "largest_error_categories": {
+    "FN": {
+      "telecom/mobile": 260,
+      "housing/rent": 127,
+      "subscriptions/streaming_video": 80,
+      "telecom/internet_fixe": 74,
+      "utilities/electricity": 48,
+      "utilities/gas": 37,
+      "energie/electricite": 30,
+      "abonnements/streaming_video": 29,
+      "subscriptions/news": 28,
+      "transport/carburant": 27
+    },
+    "FP": {
+      "finance/overdraft_fee": 429,
+      "finance/agios": 152,
+      "finance/internal_transfer": 115,
+      "subscriptions/streaming_video": 111,
+      "subscriptions/streaming_music": 61,
+      "transport/sncf": 60,
+      "alimentation/primeur": 54,
+      "abonnements/streaming_video": 23,
+      "finance/retrait_dab": 21,
+      "finance/virement_interne": 20
+    }
+  },
+  "by_country": {
+    "FR": {
+      "counts": {
+        "FN": 253,
+        "FP": 359,
+        "TN": 7191,
+        "TP": 297
+      },
+      "precision": 0.4527,
+      "recall": 0.54
+    },
+    "GB": {
+      "counts": {
+        "FN": 257,
+        "FP": 253,
+        "TN": 9150,
+        "TP": 359
+      },
+      "precision": 0.5866,
+      "recall": 0.5828
+    },
+    "US": {
+      "counts": {
+        "FN": 372,
+        "FP": 502,
+        "TN": 11273,
+        "TP": 443
+      },
+      "precision": 0.4688,
+      "recall": 0.5436
+    }
+  }
+}

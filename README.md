@@ -11,9 +11,11 @@ their billing cycles from six months of bank or credit-card transactions.
 An experimental trained model accepts CSV and supported selectable-text PDF
 statements with at least three calendar months per account. It returns likely recurring
 expenses with estimated cadence, next date, and a calibrated model score.
-The model was trained on synthetic data and is not validated for arbitrary
-real bank statements. See [Project documentation](PROJECT.md) for the current
-acceptance gate and evaluation results.
+The model was trained on synthetic data. A separate synthetic bank generator
+produced only 0.497 transaction precision and 0.555 recall in a mixed-country
+audit, so the current scores are unsuitable as dependable confidence on arbitrary
+real statements. See [Project documentation](PROJECT.md) for the acceptance gate
+and full evaluation results.
 
 Use Python 3.12 and install the pinned dependencies:
 
