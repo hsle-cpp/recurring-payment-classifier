@@ -1,4 +1,4 @@
-"""Analyze a CSV or text PDF statement for recurring expenses."""
+"""Analyze CSV or selectable-text PDF statements for recurring expenses."""
 
 import argparse
 import csv
@@ -16,6 +16,7 @@ import joblib
 from recurring.embeddings import encoder
 from recurring.features import features, key
 from recurring.scoring import combine_probabilities, numeric_probabilities
+from recurring.pdf_tables import extract_page
 
 ROOT = Path(__file__).resolve().parents[1]
 DATE_FIELDS = ("date", "posted_date", "transaction_date", "posting date", "txn date", "value date", "data", "data lancamento")
@@ -138,13 +139,20 @@ def load_pdf(path, date_format):
     import pymupdf
 
     document = pymupdf.open(path)
+    cover = document[0].get_text() if len(document) else ""
+    account_match = re.search(r"ACCOUNT NUMBER\s*\n\s*([A-Za-z0-9*Xx-]+)", cover, re.IGNORECASE)
+    account = account_match.group(1) if account_match else "statement"
     rows = []
     for page in document:
+        table_rows = extract_page(page)
+        if table_rows:
+            rows.extend((account, day, description, amount) for _, day, description, amount in table_rows)
+            continue
         for line in page.get_text().splitlines():
             match = PDF_ROW.match(line)
             if match:
                 day, description, amount = match.groups()
-                rows.append(("statement", parse_date(day, date_format), description, parse_amount(amount)))
+                rows.append((account, parse_date(day, date_format), description, parse_amount(amount)))
     if not rows:
         raise ValueError("No date-description-amount rows found in text PDF; scanned or unsupported layout")
     return rows
@@ -163,25 +171,35 @@ def cadence(gap):
 
 
 def analyze(path, date_format=None, expense_sign="auto"):
-    if path.suffix.casefold() == ".csv":
-        rows = load_csv(path, date_format)
-    elif path.suffix.casefold() == ".pdf":
-        rows = load_pdf(path, date_format)
-    else:
-        raise ValueError("Expected .csv or text-based .pdf")
+    paths = [path] if isinstance(path, Path) else list(path)
+    if not paths:
+        raise ValueError("Provide at least one statement")
+    rows = []
+    for current in paths:
+        if current.suffix.casefold() == ".csv":
+            rows.extend(load_csv(current, date_format))
+        elif current.suffix.casefold() == ".pdf":
+            rows.extend(load_pdf(current, date_format))
+        else:
+            raise ValueError("Expected .csv or text-based .pdf")
+    rows = list(dict.fromkeys(rows))
     if not rows:
         raise ValueError("Statement contains no transactions")
-    months = {(day.year, day.month) for _, day, _, _ in rows}
-    if len(months) < 3:
-        raise ValueError("At least three calendar months of transactions are required")
-    signs = {amount > 0 for _, _, _, amount in rows if amount}
+    months_by_account = defaultdict(set)
+    for account, day, _, _ in rows:
+        months_by_account[account].add((day.year, day.month))
+    eligible_accounts = {account for account, months in months_by_account.items() if len(months) >= 3}
+    if not eligible_accounts:
+        raise ValueError("At least three calendar months per account are required")
+    signs = {amount > 0 for account, _, _, amount in rows if account in eligible_accounts and amount}
     if expense_sign == "auto":
         if len(signs) > 1:
             raise ValueError("Mixed-sign amounts; pass --expense-sign negative or positive")
         expense_sign = "positive" if True in signs else "negative"
     latest = {account: max(day for other, day, _, _ in rows if other == account)
-              for account, _, _, _ in rows}
+              for account in eligible_accounts}
     expenses = [(account, day, description, abs(amount), "") for account, day, description, amount in rows
+                if account in eligible_accounts
                 if day >= latest[account] - timedelta(days=119)
                 if amount and (amount < 0 if expense_sign == "negative" else amount > 0)]
     groups = defaultdict(list)
@@ -210,14 +228,18 @@ def analyze(path, date_format=None, expense_sign="auto"):
         results.append({"account": account, "merchant": merchant, "count": len(items),
                         "cadence": cadence(typical_gap), "next_expected_date": str(dates[-1] + timedelta(days=round(typical_gap))),
                         "confidence": round(probability, 3)})
-    return {"input": str(path), "months": len(months), "analysis_window_days": 120,
+    return {"input": [str(current) for current in paths],
+            "months": len({month for account in eligible_accounts for month in months_by_account[account]}),
+            "months_by_account": {account: len(months) for account, months in months_by_account.items()},
+            "insufficient_accounts": sorted(set(months_by_account) - eligible_accounts),
+            "analysis_window_days": 120,
             "expense_count": len(expenses),
             "recurring_payments": sorted(results, key=lambda result: (-result["confidence"], result["merchant"]))}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("statement", type=Path)
+    parser.add_argument("statement", type=Path, nargs="+")
     parser.add_argument("--date-format", help="strptime format for non-ISO dates, e.g. %%m/%%d/%%Y")
     parser.add_argument("--expense-sign", choices=("auto", "negative", "positive"), default="auto")
     args = parser.parse_args()

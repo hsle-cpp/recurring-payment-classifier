@@ -8,8 +8,8 @@ their billing cycles from six months of bank or credit-card transactions.
 
 ## Current status
 
-An experimental trained model accepts CSV and simple text-PDF statements with
-at least three calendar months of transactions. It returns likely recurring
+An experimental trained model accepts CSV and supported selectable-text PDF
+statements with at least three calendar months per account. It returns likely recurring
 expenses with estimated cadence, next date, and a calibrated model score.
 The model was trained on synthetic data and is not validated for arbitrary
 real bank statements. See [Project documentation](PROJECT.md) for the current
@@ -37,6 +37,11 @@ python -m recurring.analyze prototype/sample_statement.csv
 The frozen MiniLM encoder downloads on first use. Training and inference use
 CUDA when PyTorch reports an available GPU, otherwise CPU.
 
+Pass one file or several monthly files. Files without an account identifier are
+treated as the same account; include an `account_id` column in CSV exports when
+combining accounts. The result reports month coverage per account and skips any
+account with fewer than three calendar months.
+
 For CSV, provide a date, description, and amount column (or a debit column).
 Common names such as `posted_date`, `descriptor`, and `account_id` are accepted,
 along with selected Portuguese headers. The importer handles comma, semicolon,
@@ -45,9 +50,12 @@ decimal-comma amounts.
 For a single signed amount column containing both charges and credits, specify
 `--expense-sign negative` or `--expense-sign positive`. Slash dates with
 ambiguous day and month order require `--date-format`; otherwise the importer
-infers order from unambiguous dates in the file. Text PDFs currently
-require one date-description-amount transaction per line; scanned PDFs and
-other layouts require conversion to CSV first. The analyzer uses the most
+infers order from unambiguous dates in the file. Selectable-text PDFs support
+one date-description-amount transaction per line and tables with `DATE`,
+`DESCRIPTION`, `DEPOSIT`, `WITHDRAWAL`, and `BALANCE` columns as in the
+[public synthetic PDF fixtures](https://github.com/AyonPal/bank-statement-pdf-parser/tree/c781b5fd41126dedc124dd9e5bc80016038bea5b/samples).
+The latter format uses `ACCOUNT NUMBER` on the cover to separate accounts.
+Scanned PDFs and other layouts require conversion to CSV first. The analyzer uses the most
 recent 120 days per account. Load only the model file included with this
 repository, because joblib model files can execute code when loaded.
 

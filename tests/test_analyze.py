@@ -9,6 +9,33 @@ from recurring.analyze import analyze
 
 
 class AnalyzeTests(unittest.TestCase):
+    def test_multiple_monthly_files_for_one_account(self):
+        with tempfile.TemporaryDirectory() as folder:
+            paths = []
+            for month in (1, 2, 3):
+                path = Path(folder) / f"month-{month}.csv"
+                with path.open("w", newline="") as stream:
+                    writer = csv.writer(stream)
+                    writer.writerows([["date", "description", "amount", "account_id"],
+                                      [f"2026-{month:02d}-05", "Stream Box", "-14.99", "checking"]])
+                paths.append(path)
+            result = analyze(paths)
+            self.assertEqual(result["months_by_account"], {"checking": 3})
+            self.assertEqual(result["expense_count"], 3)
+            self.assertEqual(result["recurring_payments"][0]["merchant"], "stream box")
+
+    def test_months_from_different_accounts_do_not_combine(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "accounts.csv"
+            with path.open("w", newline="") as stream:
+                writer = csv.writer(stream)
+                writer.writerows([["date", "description", "amount", "account_id"],
+                                  ["2026-01-05", "Stream Box", "-14.99", "checking"],
+                                  ["2026-02-05", "Stream Box", "-14.99", "savings"],
+                                  ["2026-03-05", "Stream Box", "-14.99", "credit"]])
+            with self.assertRaisesRegex(ValueError, "per account"):
+                analyze(path)
+
     def test_three_month_csv_returns_recurring_payments(self):
         result = analyze(Path("prototype/sample_statement.csv"))
         self.assertEqual(result["months"], 3)

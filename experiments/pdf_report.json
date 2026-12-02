@@ -1,0 +1,24 @@
+{
+  "source": "AyonPal/bank-statement-pdf-parser",
+  "source_commit": "c781b5fd41126dedc124dd9e5bc80016038bea5b",
+  "files": {
+    "astra-premier-checking-jan-2026.pdf": {
+      "sha256": "b2af994b5ad69f65ff564f3ea6fd41bd937cea371d7a112fce9d269124e9bc10",
+      "expected_rows": 10,
+      "parsed_rows": 10,
+      "exact_matches": 10
+    },
+    "meridian-salary-account-feb-2026.pdf": {
+      "sha256": "f64e4bfb540ceafb5a5d276cd44a40b85addd244a0bb666968e7d865a3a521e8",
+      "expected_rows": 20,
+      "parsed_rows": 20,
+      "exact_matches": 20
+    },
+    "northstar-business-current-mar-2026.pdf": {
+      "sha256": "0664acc0372d0532f7f91b26b1c58a005791bc02dc4b1db90fb8d2974c4cdfe5",
+      "expected_rows": 24,
+      "parsed_rows": 24,
+      "exact_matches": 24
+    }
+  }
+}
