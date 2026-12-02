@@ -8,6 +8,16 @@ import numpy as np
 FEATURES = ["count", "span", "median_gap", "gap_mad", "gap_max_deviation",
             "amount_cv", "amount_range", "intro_price", "day_spread", "text_length"]
 NOISE_TOKENS = {"com", "membership", "usa", "sg", "inc", "llc", "web", "id"}
+NONPAYMENT_PREFIXES = (
+    "overdraft fee", "overdraft interest", "nsf fee", "unpaid dd",
+    "frais agios", "frais rejet", "xfer to", "xfer from", "tfr to", "tfr from",
+    "vir recu", "vir interne", "cash withdrawal", "atm withdrawal", "retrait dab",
+)
+
+
+def payment_description(text):
+    normalized = " ".join(re.findall(r"[a-z0-9]+", text.casefold()))
+    return not normalized.startswith(NONPAYMENT_PREFIXES)
 
 
 def key(text):

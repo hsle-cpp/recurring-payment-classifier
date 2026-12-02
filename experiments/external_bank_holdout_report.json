@@ -1,0 +1,86 @@
+{
+  "source": "mbazouz/synthetic-bank-dataset",
+  "source_commit": "7418fa18ebc261c81a0133ead633d63e84a03cf9",
+  "source_sha256": "e9a366a694fbf14a9f6db322aa7a1fb1d59b9370d4199e80128fc95762ed7163",
+  "truth_definition": "is_subscription or recurring rent/loan subcategory; debit transactions only",
+  "total_source_rows": 89329,
+  "eligible_accounts": 322,
+  "mixed_truth_groups": 187,
+  "positive_rows_in_singletons": 189,
+  "false_negatives_by_group_size": {
+    "1": 189,
+    "2": 18,
+    "3": 22,
+    "4": 42,
+    "5": 146
+  },
+  "predicted_groups": 982,
+  "overall": {
+    "counts": {
+      "FN": 417,
+      "FP": 197,
+      "TN": 50825,
+      "TP": 3233
+    },
+    "precision": 0.9426,
+    "recall": 0.8858
+  },
+  "largest_error_categories": {
+    "FP": {
+      "subscriptions/streaming_video": 78,
+      "subscriptions/streaming_music": 34,
+      "abonnements/streaming_video": 26,
+      "subscriptions/cloud": 18,
+      "subscriptions/gym": 10,
+      "abonnements/cloud": 8,
+      "abonnements/streaming_musique": 4,
+      "finance/credit_conso": 4,
+      "alimentation/primeur": 4,
+      "subscriptions/gaming": 3
+    },
+    "FN": {
+      "subscriptions/streaming_video": 157,
+      "telecom/mobile": 44,
+      "utilities/water": 32,
+      "energie/electricite": 23,
+      "subscriptions/cloud": 17,
+      "subscriptions/streaming_music": 16,
+      "abonnements/streaming_video": 16,
+      "subscriptions/news": 12,
+      "subscriptions/gaming": 11,
+      "abonnements/cloud": 9
+    }
+  },
+  "by_country": {
+    "FR": {
+      "counts": {
+        "FN": 112,
+        "FP": 47,
+        "TN": 13725,
+        "TP": 885
+      },
+      "precision": 0.9496,
+      "recall": 0.8877
+    },
+    "GB": {
+      "counts": {
+        "FN": 157,
+        "FP": 62,
+        "TN": 16371,
+        "TP": 1040
+      },
+      "precision": 0.9437,
+      "recall": 0.8688
+    },
+    "US": {
+      "counts": {
+        "FN": 148,
+        "FP": 88,
+        "TN": 20729,
+        "TP": 1308
+      },
+      "precision": 0.937,
+      "recall": 0.8984
+    }
+  }
+}

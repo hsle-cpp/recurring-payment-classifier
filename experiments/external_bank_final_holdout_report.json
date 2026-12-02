@@ -1,0 +1,86 @@
+{
+  "source": "mbazouz/synthetic-bank-dataset",
+  "source_commit": "7418fa18ebc261c81a0133ead633d63e84a03cf9",
+  "source_sha256": "8685054757d74bece7135dadc885febf430dca903e8b8eea19a1a19be97b345f",
+  "truth_definition": "is_subscription or recurring rent/loan subcategory; debit transactions only",
+  "total_source_rows": 89351,
+  "eligible_accounts": 318,
+  "mixed_truth_groups": 172,
+  "positive_rows_in_singletons": 182,
+  "false_negatives_by_group_size": {
+    "1": 182,
+    "2": 11,
+    "3": 39,
+    "4": 41,
+    "5": 81
+  },
+  "predicted_groups": 984,
+  "overall": {
+    "counts": {
+      "FN": 354,
+      "FP": 175,
+      "TN": 50944,
+      "TP": 3268
+    },
+    "precision": 0.9492,
+    "recall": 0.9023
+  },
+  "largest_error_categories": {
+    "FN": {
+      "subscriptions/streaming_video": 83,
+      "abonnements/streaming_musique": 34,
+      "utilities/water": 28,
+      "telecom/mobile": 25,
+      "abonnements/streaming_video": 25,
+      "energie/electricite": 23,
+      "subscriptions/streaming_music": 19,
+      "subscriptions/cloud": 16,
+      "energie/eau": 10,
+      "subscriptions/news": 9
+    },
+    "FP": {
+      "subscriptions/streaming_video": 82,
+      "subscriptions/streaming_music": 27,
+      "abonnements/streaming_video": 16,
+      "subscriptions/cloud": 12,
+      "shopping/ecommerce": 11,
+      "subscriptions/gym": 9,
+      "subscriptions/news": 7,
+      "abonnements/presse": 3,
+      "finance/credit_conso": 3,
+      "abonnements/salle_sport": 2
+    }
+  },
+  "by_country": {
+    "FR": {
+      "counts": {
+        "FN": 139,
+        "FP": 27,
+        "TN": 14706,
+        "TP": 932
+      },
+      "precision": 0.9718,
+      "recall": 0.8702
+    },
+    "GB": {
+      "counts": {
+        "FN": 77,
+        "FP": 41,
+        "TN": 12544,
+        "TP": 816
+      },
+      "precision": 0.9522,
+      "recall": 0.9138
+    },
+    "US": {
+      "counts": {
+        "FN": 138,
+        "FP": 107,
+        "TN": 23694,
+        "TP": 1520
+      },
+      "precision": 0.9342,
+      "recall": 0.9168
+    }
+  }
+}

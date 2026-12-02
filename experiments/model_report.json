@@ -15,63 +15,70 @@
   "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
   "embedding_revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
   "embedding_device": "cuda:0",
+  "synthetic_bank_training_source": "mbazouz/synthetic-bank-dataset@7418fa18ebc261c81a0133ead633d63e84a03cf9, seed 4402, 500 customers",
   "split": "sha256-ranked customer/user identities, 70/15/15 per source",
   "window_days": 120,
   "validation_precision_floor": 0.95,
-  "threshold": 0.35,
+  "threshold": 0.6,
   "identities": {
     "train": {
       "household": 28,
-      "misata": 70
+      "misata": 70,
+      "synthetic_bank": 328
     },
     "validation": {
       "household": 6,
-      "misata": 15
+      "misata": 15,
+      "synthetic_bank": 70
     },
     "test": {
       "household": 6,
-      "misata": 15
+      "misata": 15,
+      "synthetic_bank": 71
     }
   },
   "counts": {
     "train": {
       "household": 4295,
-      "misata": 39318
+      "misata": 38648,
+      "synthetic_bank": 41543
     },
     "validation": {
       "household": 841,
-      "misata": 6485
+      "misata": 6382,
+      "synthetic_bank": 9420
     },
     "test": {
       "household": 888,
-      "misata": 11768
+      "misata": 11639,
+      "synthetic_bank": 8854
     }
   },
   "validation": {
-    "tp": 2574,
-    "fp": 112,
-    "fn": 63,
-    "tn": 13653,
-    "precision": 0.9583,
-    "recall": 0.9761
+    "tp": 4305,
+    "fp": 218,
+    "fn": 530,
+    "tn": 42073,
+    "precision": 0.9518,
+    "recall": 0.8904
   },
   "household": {
-    "tp": 445,
-    "fp": 4,
-    "fn": 3,
-    "tn": 1549,
-    "precision": 0.9911,
-    "recall": 0.9933,
-    "ece": 0.007,
+    "tp": 433,
+    "fp": 15,
+    "fn": 15,
+    "tn": 1538,
+    "precision": 0.9665,
+    "recall": 0.9665,
+    "ece": 0.0097,
     "groups": 888,
     "positive_groups": 116,
     "series": {
       "labeled_account_window_series": 116,
-      "detected_series": 113,
-      "series_recall": 0.9741,
-      "predicted_groups": 117,
-      "groups_matching_a_labeled_series": 113,
-      "group_precision": 0.9658,
+      "detected_series": 101,
+      "series_recall": 0.8707,
+      "predicted_groups": 106,
+      "groups_matching_a_labeled_series": 101,
+      "group_precision": 0.9528,
       "cadence_correct": 101,
       "cadence_evaluated": 101,
       "cadence_accuracy": 1.0,
@@ -80,27 +87,27 @@
     }
   },
   "misata": {
-    "tp": 3653,
-    "fp": 331,
-    "fn": 192,
-    "tn": 23345,
-    "precision": 0.9169,
-    "recall": 0.9501,
-    "ece": 0.006,
-    "groups": 11768,
+    "tp": 3547,
+    "fp": 226,
+    "fn": 298,
+    "tn": 23313,
+    "precision": 0.9401,
+    "recall": 0.9225,
+    "ece": 0.0085,
+    "groups": 11639,
     "positive_groups": 1084,
     "series": {
       "labeled_account_window_series": 1033,
-      "detected_series": 987,
-      "series_recall": 0.9555,
-      "predicted_groups": 1092,
-      "groups_matching_a_labeled_series": 1000,
-      "group_precision": 0.9158,
-      "cadence_correct": 896,
-      "cadence_evaluated": 912,
-      "cadence_accuracy": 0.9825,
-      "next_observed_date_evaluated": 782,
-      "next_observed_date_median_absolute_error_days": 2.0
+      "detected_series": 911,
+      "series_recall": 0.8819,
+      "predicted_groups": 966,
+      "groups_matching_a_labeled_series": 909,
+      "group_precision": 0.941,
+      "cadence_correct": 887,
+      "cadence_evaluated": 903,
+      "cadence_accuracy": 0.9823,
+      "next_observed_date_evaluated": 775,
+      "next_observed_date_median_absolute_error_days": 2
     }
   }
 }

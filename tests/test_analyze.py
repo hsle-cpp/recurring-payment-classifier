@@ -36,6 +36,19 @@ class AnalyzeTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "per account"):
                 analyze(path)
 
+    def test_nonpayment_debits_are_excluded(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "fees.csv"
+            with path.open("w", newline="") as stream:
+                writer = csv.writer(stream)
+                writer.writerow(["date", "description", "amount"])
+                for month in (1, 2, 3):
+                    writer.writerow([f"2026-{month:02d}-05", "OVERDRAFT FEE", "-35.00"])
+                    writer.writerow([f"2026-{month:02d}-06", "Stream Box", "-14.99"])
+            result = analyze(path)
+            self.assertEqual(result["expense_count"], 3)
+            self.assertEqual({item["merchant"] for item in result["recurring_payments"]}, {"stream box"})
+
     def test_three_month_csv_returns_recurring_payments(self):
         result = analyze(Path("prototype/sample_statement.csv"))
         self.assertEqual(result["months"], 3)

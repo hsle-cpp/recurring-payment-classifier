@@ -1,0 +1,85 @@
+{
+  "source": "mbazouz/synthetic-bank-dataset",
+  "source_commit": "7418fa18ebc261c81a0133ead633d63e84a03cf9",
+  "source_sha256": "df49a18df77809d38abd1611fd68fdb6b5073eb45d4230fac078129509815c0a",
+  "truth_definition": "is_subscription or recurring rent/loan subcategory; debit transactions only",
+  "total_source_rows": 49686,
+  "eligible_accounts": 160,
+  "mixed_truth_groups": 105,
+  "positive_rows_in_singletons": 113,
+  "false_negatives_by_group_size": {
+    "1": 113,
+    "2": 11,
+    "3": 15,
+    "4": 26,
+    "5": 77
+  },
+  "predicted_groups": 514,
+  "overall": {
+    "counts": {
+      "FN": 242,
+      "FP": 104,
+      "TN": 28624,
+      "TP": 1739
+    },
+    "precision": 0.9436,
+    "recall": 0.8778
+  },
+  "largest_error_categories": {
+    "FN": {
+      "subscriptions/streaming_video": 89,
+      "utilities/water": 25,
+      "telecom/mobile": 23,
+      "abonnements/streaming_video": 22,
+      "energie/electricite": 13,
+      "subscriptions/streaming_music": 8,
+      "subscriptions/gym": 7,
+      "telecom/internet_fixe": 6,
+      "abonnements/streaming_musique": 5,
+      "abonnements/salle_sport": 5
+    },
+    "FP": {
+      "subscriptions/streaming_video": 52,
+      "subscriptions/streaming_music": 22,
+      "abonnements/streaming_video": 14,
+      "subscriptions/gym": 7,
+      "subscriptions/gaming": 3,
+      "abonnements/cloud": 3,
+      "shopping/ecommerce": 1,
+      "subscriptions/cloud": 1,
+      "abonnements/salle_sport": 1
+    }
+  },
+  "by_country": {
+    "FR": {
+      "counts": {
+        "FN": 64,
+        "FP": 18,
+        "TN": 7532,
+        "TP": 486
+      },
+      "precision": 0.9643,
+      "recall": 0.8836
+    },
+    "GB": {
+      "counts": {
+        "FN": 87,
+        "FP": 33,
+        "TN": 9370,
+        "TP": 529
+      },
+      "precision": 0.9413,
+      "recall": 0.8588
+    },
+    "US": {
+      "counts": {
+        "FN": 91,
+        "FP": 53,
+        "TN": 11722,
+        "TP": 724
+      },
+      "precision": 0.9318,
+      "recall": 0.8883
+    }
+  }
+}

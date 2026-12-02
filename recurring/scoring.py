@@ -1,7 +1,5 @@
 """Score recurrence timing, allowing an introductory charge to precede a stable series."""
 
-import numpy as np
-
 from recurring.features import features
 
 
@@ -17,6 +15,4 @@ def numeric_probabilities(model, item_groups):
 
 
 def combine_probabilities(numeric, text, item_groups):
-    intro = np.array([features(items)[7] for items in item_groups], dtype=bool)
-    text_weight = np.where(intro, .8, .5)
-    return (1 - text_weight) * numeric + text_weight * text
+    return .5 * numeric + .5 * text

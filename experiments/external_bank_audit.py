@@ -39,7 +39,9 @@ def audit(source):
     confusion = Counter()
     by_country = defaultdict(Counter)
     errors = defaultdict(Counter)
+    group_sizes = Counter()
     group_truth = defaultdict(set)
+    eligible = []
     for row in rows:
         account = row["account_id"]
         day = date.fromisoformat(row["timestamp"][:10])
@@ -47,6 +49,9 @@ def audit(source):
                 or float(row["amount"]) >= 0):
             continue
         group = (account, key(row["label"]))
+        group_sizes[group] += 1
+        eligible.append((row, group))
+    for row, group in eligible:
         truth = row["is_subscription"] == "True" or row["subcategory"] in RECURRING_SUBCATEGORIES
         group_truth[group].add(truth)
         outcome = ("TP" if truth else "FP") if group in predicted else ("FN" if truth else "TN")
@@ -64,6 +69,13 @@ def audit(source):
             "truth_definition": "is_subscription or recurring rent/loan subcategory; debit transactions only",
             "total_source_rows": len(rows), "eligible_accounts": len(months) - len(output["insufficient_accounts"]),
             "mixed_truth_groups": sum(len(values) > 1 for values in group_truth.values()),
+            "positive_rows_in_singletons": sum(
+                row["is_subscription"] == "True" or row["subcategory"] in RECURRING_SUBCATEGORIES
+                for row, group in eligible if group_sizes[group] < 2),
+            "false_negatives_by_group_size": dict(sorted(Counter(
+                min(group_sizes[group], 5) for row, group in eligible
+                if (row["is_subscription"] == "True" or row["subcategory"] in RECURRING_SUBCATEGORIES)
+                and group not in predicted).items())),
             "predicted_groups": len(predicted), "overall": metrics(confusion),
             "largest_error_categories": {kind: dict(counts.most_common(10)) for kind, counts in errors.items()},
             "by_country": {country: metrics(counts) for country, counts in sorted(by_country.items())}}

@@ -15,11 +15,14 @@ from sklearn.isotonic import IsotonicRegression
 from sklearn.linear_model import LogisticRegression
 
 from recurring.embeddings import MODEL_ID, MODEL_REVISION, encoder
-from recurring.features import FEATURES, features, key
+from recurring.features import FEATURES, features, key, payment_description
 from recurring.scoring import combine_probabilities, numeric_probabilities
 
 ROOT = Path(__file__).resolve().parents[1]
 RAW = ROOT / "data/raw"
+SOURCES = ("household", "misata", "synthetic_bank")
+RECURRING_SUBCATEGORIES = {"rent", "loyer", "auto_loan", "mortgage", "credit_immobilier",
+                           "credit_auto", "consumer_loan"}
 def read(path):
     with path.open(encoding="utf-8-sig", newline="") as source:
         yield from csv.DictReader(source)
@@ -27,7 +30,7 @@ def read(path):
 
 def split_map(rows):
     mapping = {}
-    for source in ("household", "misata"):
+    for source in SOURCES:
         identities = sorted({row["identity"] for row in rows if row["source"] == source},
                             key=lambda value: hashlib.sha256((source + ":" + value).encode()).hexdigest())
         n = len(identities)
@@ -53,7 +56,7 @@ def input_rows():
     household = []
     for row in read(base / "data/transactions.csv"):
         amount = float(row["amount"])
-        if amount < 0:
+        if amount < 0 and payment_description(row["descriptor"]):
             household.append((row["account_id"], date.fromisoformat(row["posted_date"]),
                               row["descriptor"], -amount, labels[row["txn_id"]], row["user_id"]))
     yield from windows(household, "household")
@@ -62,10 +65,20 @@ def input_rows():
     misata = []
     for row in read(base / "transactions.csv"):
         amount = float(row["amount"])
-        if amount < 0:
+        if amount < 0 and payment_description(row["description"]):
             misata.append((row["account_id"], date.fromisoformat(row["posted_date"]),
                            row["description"], -amount, row["stream_id"], row["customer_id"]))
     yield from windows(misata, "misata")
+
+    bank = []
+    source = RAW / "external_confirmation/synthetic_bank/training_output/transactions.csv"
+    for row in read(source):
+        amount = float(row["amount"])
+        if amount < 0 and payment_description(row["label"]):
+            recurring = row["is_subscription"] == "True" or row["subcategory"] in RECURRING_SUBCATEGORIES
+            bank.append((row["account_id"], date.fromisoformat(row["timestamp"][:10]),
+                         row["label"], -amount, row["merchant_name"] if recurring else "", row["customer_id"]))
+    yield from windows(bank, "synthetic_bank")
 
 
 def build():
@@ -86,7 +99,7 @@ def build():
 def metrics(rows, probabilities, threshold):
     tp = fp = fn = tn = 0
     for row, probability in zip(rows, probabilities):
-        predicted = probability >= threshold
+        predicted = len(row["items"]) >= 2 and probability >= threshold
         for item in row["items"]:
             actual = bool(item[4])
             tp += predicted and actual
@@ -126,7 +139,7 @@ def series_metrics(rows, probabilities, threshold, dates_by_series, cadence_by_s
     predicted_groups = matched_groups = cadence_correct = cadence_count = 0
     date_errors = []
     for row, probability in zip(rows, probabilities):
-        if probability < threshold:
+        if len(row["items"]) < 2 or probability < threshold:
             continue
         predicted_groups += 1
         streams = {item[4] for item in row["items"] if item[4]}
@@ -181,8 +194,9 @@ def main():
                    [row["label"] for row in train])
     validation = partitions["validation"]
     raw_validation = raw_probabilities(validation, model, text_model, vectors)
+    candidate_indices = [index for index, row in enumerate(validation) if len(row["items"]) >= 2]
     calibration = IsotonicRegression(out_of_bounds="clip")
-    calibration.fit(raw_validation, [row["label"] for row in validation])
+    calibration.fit(raw_validation[candidate_indices], [validation[index]["label"] for index in candidate_indices])
     calibrated_validation = calibration.predict(raw_validation)
     eligible = [(t, metrics(validation, calibrated_validation, t)) for t in np.arange(.2, .91, .05)]
     acceptable = [(t, result) for t, result in eligible if result["precision"] >= .95]
@@ -190,21 +204,22 @@ def main():
     report = {"features": FEATURES, "model": "mean of numeric gradient boosting and frozen MiniLM embedding logistic probabilities",
               "embedding_model": MODEL_ID, "embedding_revision": MODEL_REVISION,
               "embedding_device": str(text_encoder.device),
+              "synthetic_bank_training_source": "mbazouz/synthetic-bank-dataset@7418fa18ebc261c81a0133ead633d63e84a03cf9, seed 4402, 500 customers",
               "split": "sha256-ranked customer/user identities, 70/15/15 per source",
               "window_days": 120, "validation_precision_floor": .95,
               "threshold": round(float(threshold), 3),
               "identities": {name: {source: len({r["identity"] for r in part if r["source"] == source})
-                                    for source in ("household", "misata")}
+                                    for source in SOURCES}
                              for name, part in partitions.items()},
               "counts": {name: {source: sum(r["source"] == source for r in part)
-                                for source in ("household", "misata")}
+                                for source in SOURCES}
                          for name, part in partitions.items()}, "validation": {}}
     report["validation"] = metrics(validation, calibrated_validation, threshold)
     cadence_by_source = {
         "household": {r["rec_id"]: r["cadence"].casefold() for r in read(RAW / "household_budget_tiny/ground_truth/recurring_series.csv")},
         "misata": {r["stream_id"]: r["frequency"].casefold() for r in read(RAW / "misata_preview/us-bank-transactions-preview/recurring_streams.csv")},
     }
-    dates_by_source = {"household": defaultdict(list), "misata": defaultdict(list)}
+    dates_by_source = {source: defaultdict(list) for source in SOURCES}
     for row in rows:
         for item in row["items"]:
             if item[4]:
@@ -212,7 +227,9 @@ def main():
     for source in ("household", "misata"):
         test = [row for row in partitions["test"] if row["source"] == source]
         probabilities = calibration.predict(raw_probabilities(test, model, text_model, vectors))
-        report[source] = {**metrics(test, probabilities, threshold), "ece": ece(test, probabilities),
+        candidates = [(row, probability) for row, probability in zip(test, probabilities) if len(row["items"]) >= 2]
+        report[source] = {**metrics(test, probabilities, threshold),
+                          "ece": ece([row for row, _ in candidates], [p for _, p in candidates]),
                           "groups": len(test), "positive_groups": sum(row["label"] for row in test),
                           "series": series_metrics(test, probabilities, threshold,
                                                    dates_by_source[source], cadence_by_source[source])}

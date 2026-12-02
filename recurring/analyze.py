@@ -14,7 +14,7 @@ from statistics import median
 import joblib
 
 from recurring.embeddings import encoder
-from recurring.features import features, key
+from recurring.features import key, payment_description
 from recurring.scoring import combine_probabilities, numeric_probabilities
 from recurring.pdf_tables import extract_page
 
@@ -201,7 +201,8 @@ def analyze(path, date_format=None, expense_sign="auto"):
     expenses = [(account, day, description, abs(amount), "") for account, day, description, amount in rows
                 if account in eligible_accounts
                 if day >= latest[account] - timedelta(days=119)
-                if amount and (amount < 0 if expense_sign == "negative" else amount > 0)]
+                if amount and (amount < 0 if expense_sign == "negative" else amount > 0)
+                if payment_description(description)]
     groups = defaultdict(list)
     for item in expenses:
         groups[(item[0], key(item[2]))].append(item)
