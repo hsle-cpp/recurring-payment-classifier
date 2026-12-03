@@ -12,7 +12,7 @@ An experimental trained model accepts CSV and supported selectable-text PDF
 statements with at least three calendar months per account. It returns likely recurring
 expenses with estimated cadence, next date, and a calibrated model score.
 The model was trained on synthetic data. A fresh mixed-country synthetic holdout
-reached 0.949 transaction precision and 0.902 recall, but scores have not been
+reached 0.945 transaction precision and 0.844 recall, but scores have not been
 validated on arbitrary real statements or PDF layouts. See [Project documentation](PROJECT.md)
 for the acceptance gate, provenance, and limitations.
 
@@ -57,12 +57,20 @@ one date-description-amount transaction per line and tables with `DATE`,
 [public synthetic PDF fixtures](https://github.com/AyonPal/bank-statement-pdf-parser/tree/c781b5fd41126dedc124dd9e5bc80016038bea5b/samples).
 They also support `DATE`, `DESCRIPTION`, `DEBIT`, `CREDIT`, and `BALANCE`
 tables with day/month/year dates as in this [second synthetic fixture](https://github.com/abhiminav/personal-finance-intelligence/tree/5cd7c8200dabaafa1d4956e90c20e9306b48efa5/data/sample).
-The latter format uses `ACCOUNT NUMBER` on the cover to separate accounts.
+The deposit/withdrawal fixtures use `ACCOUNT NUMBER` on the cover to separate accounts.
+For supported PDF tables, debit and credit columns determine expense direction
+automatically.
 Scanned PDFs and other layouts require conversion to CSV first. The analyzer uses the most
 recent 120 days per account. Load only the model file included with this
 repository, because joblib model files can execute code when loaded.
+When a PDF mixes a supported table with a page containing multiple unrecognized
+transaction rows, the importer reports the unsupported page instead of silently
+using a partial statement.
 The output counts merchant groups seen only once as insufficient evidence;
 annual charges cannot be established from a single observation in this window.
+Two charges at an unrecognized interval also remain insufficient evidence.
+The current 120-day model does not infer annual cadence from older charges in
+longer statements.
 
 The earlier rule-based prototype remains available:
 

@@ -1,0 +1,135 @@
+{
+  "source": "ReethuVennam/household-spend-intelligence",
+  "source_commit": "5d479d334edfa341c4825574ddff535ece610c7c",
+  "transactions_sha256": "f785517e257b11e5f6c4ede5034959b21c5b00483ce0563a8d860923cf5ec7ca",
+  "labels_sha256": "d826ed8c9e1386e3b56c4a82cce92040bb07fac545f28aa440d136b8b22983af",
+  "total_source_rows": 50000,
+  "eligible_accounts": 227,
+  "mixed_truth_groups": 0,
+  "predicted_groups": 393,
+  "overall": {
+    "counts": {
+      "FN": 15,
+      "FP": 10,
+      "TN": 14693,
+      "TP": 1485
+    },
+    "precision": 0.9933,
+    "recall": 0.99
+  },
+  "by_category": {
+    "DINING": {
+      "counts": {
+        "TN": 2811
+      },
+      "precision": null,
+      "recall": null
+    },
+    "EDUCATION": {
+      "counts": {
+        "TN": 311
+      },
+      "precision": null,
+      "recall": null
+    },
+    "ENTERTAINMENT": {
+      "counts": {
+        "TN": 843
+      },
+      "precision": null,
+      "recall": null
+    },
+    "FEES": {
+      "counts": {
+        "FP": 2,
+        "TN": 264
+      },
+      "precision": 0.0,
+      "recall": null
+    },
+    "GROCERY": {
+      "counts": {
+        "TN": 3142
+      },
+      "precision": null,
+      "recall": null
+    },
+    "HEALTH": {
+      "counts": {
+        "FN": 3,
+        "TN": 838,
+        "TP": 132
+      },
+      "precision": 1.0,
+      "recall": 0.9778
+    },
+    "HOUSING_RENT": {
+      "counts": {
+        "FN": 3,
+        "TP": 299
+      },
+      "precision": 1.0,
+      "recall": 0.9901
+    },
+    "INSURANCE": {
+      "counts": {
+        "FP": 2,
+        "TN": 275
+      },
+      "precision": 0.0,
+      "recall": null
+    },
+    "OTHER": {
+      "counts": {
+        "FP": 3,
+        "TN": 573
+      },
+      "precision": 0.0,
+      "recall": null
+    },
+    "SHOPPING": {
+      "counts": {
+        "TN": 2104
+      },
+      "precision": null,
+      "recall": null
+    },
+    "SUBSCRIPTION": {
+      "counts": {
+        "FN": 9,
+        "TP": 1054
+      },
+      "precision": 1.0,
+      "recall": 0.9915
+    },
+    "TRANSFER": {
+      "counts": {
+        "FP": 3,
+        "TN": 397
+      },
+      "precision": 0.0,
+      "recall": null
+    },
+    "TRANSPORT": {
+      "counts": {
+        "TN": 1850
+      },
+      "precision": null,
+      "recall": null
+    },
+    "TRAVEL": {
+      "counts": {
+        "TN": 614
+      },
+      "precision": null,
+      "recall": null
+    },
+    "UTILITIES": {
+      "counts": {
+        "TN": 671
+      },
+      "precision": null,
+      "recall": null
+    }
+  }
+}

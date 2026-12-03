@@ -16,7 +16,7 @@ from sklearn.linear_model import LogisticRegression
 
 from recurring.embeddings import MODEL_ID, MODEL_REVISION, encoder
 from recurring.features import FEATURES, features, key, payment_description
-from recurring.scoring import combine_probabilities, numeric_probabilities
+from recurring.scoring import combine_probabilities, eligible_candidate, numeric_probabilities
 
 ROOT = Path(__file__).resolve().parents[1]
 RAW = ROOT / "data/raw"
@@ -99,7 +99,7 @@ def build():
 def metrics(rows, probabilities, threshold):
     tp = fp = fn = tn = 0
     for row, probability in zip(rows, probabilities):
-        predicted = len(row["items"]) >= 2 and probability >= threshold
+        predicted = eligible_candidate(row["items"]) and probability >= threshold
         for item in row["items"]:
             actual = bool(item[4])
             tp += predicted and actual
@@ -139,7 +139,7 @@ def series_metrics(rows, probabilities, threshold, dates_by_series, cadence_by_s
     predicted_groups = matched_groups = cadence_correct = cadence_count = 0
     date_errors = []
     for row, probability in zip(rows, probabilities):
-        if len(row["items"]) < 2 or probability < threshold:
+        if not eligible_candidate(row["items"]) or probability < threshold:
             continue
         predicted_groups += 1
         streams = {item[4] for item in row["items"] if item[4]}
@@ -194,7 +194,7 @@ def main():
                    [row["label"] for row in train])
     validation = partitions["validation"]
     raw_validation = raw_probabilities(validation, model, text_model, vectors)
-    candidate_indices = [index for index, row in enumerate(validation) if len(row["items"]) >= 2]
+    candidate_indices = [index for index, row in enumerate(validation) if eligible_candidate(row["items"])]
     calibration = IsotonicRegression(out_of_bounds="clip")
     calibration.fit(raw_validation[candidate_indices], [validation[index]["label"] for index in candidate_indices])
     calibrated_validation = calibration.predict(raw_validation)
@@ -227,7 +227,8 @@ def main():
     for source in ("household", "misata"):
         test = [row for row in partitions["test"] if row["source"] == source]
         probabilities = calibration.predict(raw_probabilities(test, model, text_model, vectors))
-        candidates = [(row, probability) for row, probability in zip(test, probabilities) if len(row["items"]) >= 2]
+        candidates = [(row, probability) for row, probability in zip(test, probabilities)
+                      if eligible_candidate(row["items"])]
         report[source] = {**metrics(test, probabilities, threshold),
                           "ece": ece([row for row, _ in candidates], [p for _, p in candidates]),
                           "groups": len(test), "positive_groups": sum(row["label"] for row in test),

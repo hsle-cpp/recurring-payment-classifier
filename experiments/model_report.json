@@ -19,7 +19,7 @@
   "split": "sha256-ranked customer/user identities, 70/15/15 per source",
   "window_days": 120,
   "validation_precision_floor": 0.95,
-  "threshold": 0.6,
+  "threshold": 0.5,
   "identities": {
     "train": {
       "household": 28,
@@ -55,12 +55,12 @@
     }
   },
   "validation": {
-    "tp": 4305,
-    "fp": 218,
-    "fn": 530,
-    "tn": 42073,
-    "precision": 0.9518,
-    "recall": 0.8904
+    "tp": 4292,
+    "fp": 222,
+    "fn": 543,
+    "tn": 42069,
+    "precision": 0.9508,
+    "recall": 0.8877
   },
   "household": {
     "tp": 433,
@@ -69,7 +69,7 @@
     "tn": 1538,
     "precision": 0.9665,
     "recall": 0.9665,
-    "ece": 0.0097,
+    "ece": 0.0069,
     "groups": 888,
     "positive_groups": 116,
     "series": {
@@ -87,26 +87,26 @@
     }
   },
   "misata": {
-    "tp": 3547,
-    "fp": 226,
-    "fn": 298,
-    "tn": 23313,
-    "precision": 0.9401,
-    "recall": 0.9225,
-    "ece": 0.0085,
+    "tp": 3537,
+    "fp": 227,
+    "fn": 308,
+    "tn": 23312,
+    "precision": 0.9397,
+    "recall": 0.9199,
+    "ece": 0.0122,
     "groups": 11639,
     "positive_groups": 1084,
     "series": {
       "labeled_account_window_series": 1033,
-      "detected_series": 911,
-      "series_recall": 0.8819,
-      "predicted_groups": 966,
-      "groups_matching_a_labeled_series": 909,
-      "group_precision": 0.941,
+      "detected_series": 908,
+      "series_recall": 0.879,
+      "predicted_groups": 961,
+      "groups_matching_a_labeled_series": 904,
+      "group_precision": 0.9407,
       "cadence_correct": 887,
-      "cadence_evaluated": 903,
-      "cadence_accuracy": 0.9823,
-      "next_observed_date_evaluated": 775,
+      "cadence_evaluated": 898,
+      "cadence_accuracy": 0.9878,
+      "next_observed_date_evaluated": 771,
       "next_observed_date_median_absolute_error_days": 2
     }
   }

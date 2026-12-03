@@ -75,6 +75,19 @@ class AnalyzeTests(unittest.TestCase):
             self.assertEqual(result["months"], 3)
             self.assertIn("stream box", {item["merchant"] for item in result["recurring_payments"]})
 
+    def test_two_irregular_charges_need_more_evidence(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "irregular.csv"
+            with path.open("w", newline="") as stream:
+                writer = csv.writer(stream)
+                writer.writerows([["date", "description", "amount"],
+                                  ["2026-01-05", "Payroll Service", "-120"],
+                                  ["2026-02-28", "Payroll Service", "-120"],
+                                  ["2026-03-05", "Groceries", "-80"]])
+            result = analyze(path)
+            self.assertEqual(result["recurring_payments"], [])
+            self.assertEqual(result["insufficient_evidence"]["irregular_two_observation_groups"], 1)
+
     def test_three_month_csv_returns_recurring_payments(self):
         result = analyze(Path("prototype/sample_statement.csv"))
         self.assertEqual(result["months"], 3)

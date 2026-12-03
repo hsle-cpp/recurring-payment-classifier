@@ -15,7 +15,7 @@ import joblib
 
 from recurring.embeddings import encoder
 from recurring.features import key, payment_description
-from recurring.scoring import combine_probabilities, numeric_probabilities
+from recurring.scoring import combine_probabilities, eligible_candidate, numeric_probabilities
 from recurring.pdf_tables import extract_page
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -140,7 +140,7 @@ def load_csv(path, date_format):
     return rows
 
 
-def load_pdf(path, date_format):
+def load_pdf(path, date_format, *, with_direction=False):
     import pymupdf
 
     document = pymupdf.open(path)
@@ -152,19 +152,30 @@ def load_pdf(path, date_format):
                        for value in re.findall(r"\b\d{1,2}/\d{1,2}/\d{4}\b", page.get_text())]
         date_format = infer_date_format(slash_dates)
     rows = []
-    for page in document:
+    directional_table_only = True
+    for page_number, page in enumerate(document, start=1):
         table_rows = extract_page(page, date_format)
         if table_rows:
             rows.extend((account, day, description, amount) for _, day, description, amount in table_rows)
             continue
+        fallback_count = 0
         for line in page.get_text().splitlines():
             match = PDF_ROW.match(line)
             if match:
+                directional_table_only = False
                 day, description, amount = match.groups()
                 rows.append((account, parse_date(day, date_format), description, parse_amount(amount)))
+                fallback_count += 1
+        if not fallback_count:
+            words = [word[4] for word in page.get_text("words")]
+            dates = sum(bool(re.fullmatch(r"\d{4}-\d{2}-\d{2}|\d{1,2}[-/]\d{1,2}[-/]\d{4}", word))
+                        for word in words)
+            money = sum(bool(re.fullmatch(r"-?\$?[\d,]+\.\d{2}", word)) for word in words)
+            if dates >= 2 and money >= 2:
+                raise ValueError(f"Unsupported transaction layout on PDF page {page_number}")
     if not rows:
         raise ValueError("No date-description-amount rows found in text PDF; scanned or unsupported layout")
-    return rows
+    return (rows, directional_table_only) if with_direction else rows
 
 
 def cadence(gap):
@@ -184,11 +195,15 @@ def analyze(path, date_format=None, expense_sign="auto"):
     if not paths:
         raise ValueError("Provide at least one statement")
     rows = []
+    directional_files = []
     for current in paths:
         if current.suffix.casefold() == ".csv":
             rows.extend(load_csv(current, date_format))
+            directional_files.append(False)
         elif current.suffix.casefold() == ".pdf":
-            rows.extend(load_pdf(current, date_format))
+            pdf_rows, directional = load_pdf(current, date_format, with_direction=True)
+            rows.extend(pdf_rows)
+            directional_files.append(directional)
         else:
             raise ValueError("Expected .csv or text-based .pdf")
     rows = list(dict.fromkeys(rows))
@@ -203,8 +218,11 @@ def analyze(path, date_format=None, expense_sign="auto"):
     signs = {amount > 0 for account, _, _, amount in rows if account in eligible_accounts and amount}
     if expense_sign == "auto":
         if len(signs) > 1:
-            raise ValueError("Mixed-sign amounts; pass --expense-sign negative or positive")
-        expense_sign = "positive" if True in signs else "negative"
+            if not all(directional_files):
+                raise ValueError("Mixed-sign amounts; pass --expense-sign negative or positive")
+            expense_sign = "negative"
+        else:
+            expense_sign = "positive" if True in signs else "negative"
     latest = {account: max(day for other, day, _, _ in rows if other == account)
               for account in eligible_accounts}
     expenses = [(account, day, description, abs(amount), "") for account, day, description, amount in rows
@@ -218,7 +236,7 @@ def analyze(path, date_format=None, expense_sign="auto"):
     bundle = joblib.load(ROOT / "experiments/recurrence_model.joblib")
     results = []
     candidates = [((account, merchant), items) for (account, merchant), items in groups.items()
-                  if merchant and len(items) >= 2]
+                  if merchant and eligible_candidate(items)]
     if candidates:
         numeric = numeric_probabilities(bundle["model"], [items for _, items in candidates])
         embeddings = encoder().encode([merchant for (_, merchant), _ in candidates],
@@ -246,7 +264,9 @@ def analyze(path, date_format=None, expense_sign="auto"):
             "expense_count": len(expenses),
             "insufficient_evidence": {
                 "single_observation_groups": sum(len(items) == 1 for items in groups.values()),
-                "note": "A merchant seen once cannot establish recurrence; annual and other long cadences need more history."},
+                "irregular_two_observation_groups": sum(len(items) == 2 and not eligible_candidate(items)
+                                                         for items in groups.values()),
+                "note": "One charge or two charges at an unrecognized interval cannot establish recurrence; annual and other long cadences need more history."},
             "recurring_payments": sorted(results, key=lambda result: (-result["confidence"], result["merchant"]))}
 
 
