@@ -24,6 +24,7 @@ DESCRIPTION_FIELDS = ("description", "descriptor", "merchant", "transaction desc
 AMOUNT_FIELDS = ("amount", "transaction amount", "valor")
 DEBIT_FIELDS = ("debit", "withdrawal", "money out", "debito")
 ACCOUNT_FIELDS = ("account_id", "account", "account number")
+DIRECTION_FIELDS = ("dr cr", "debit credit")
 PDF_ROW = re.compile(r"^\s*(\d{4}-\d{2}-\d{2}|\d{1,2}/\d{1,2}/\d{4})\s+(.+?)\s+(-?\$?[\d,]+\.\d{2})\s*$")
 
 
@@ -45,6 +46,7 @@ def infer_date_format(values):
     first_late = second_late = False
     separator = None
     for value in values:
+        value = (value or "").strip().split()[0] if value and value.strip() else ""
         match = re.fullmatch(r"\s*(\d{1,2})([/\-])(\d{1,2})\2\d{4}\s*", value or "")
         if match:
             first, second = int(match.group(1)), int(match.group(3))
@@ -61,9 +63,9 @@ def infer_date_format(values):
 
 
 def parse_date(value, date_format):
+    value = value.strip().split()[0]
     if date_format:
-        return datetime.strptime(value.strip(), date_format).date()
-    value = value.strip()
+        return datetime.strptime(value, date_format).date()
     if re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
         return date.fromisoformat(value)
     match = re.fullmatch(r"(\d{1,2})([/\-])(\d{1,2})\2(\d{4})", value)
@@ -99,7 +101,7 @@ def parse_amount(value):
     return amount
 
 
-def load_csv(path, date_format):
+def load_csv(path, date_format, *, with_direction=False):
     content = path.read_bytes()
     try:
         lines = content.decode("utf-8-sig").splitlines()
@@ -108,7 +110,9 @@ def load_csv(path, date_format):
     for index, line in enumerate(lines[:30]):
         for delimiter in (",", ";", "\t", "|"):
             header = next(csv.reader([line], delimiter=delimiter))
-            names = {normalize_header(name): name for name in header}
+            names = {}
+            for name in header:
+                names.setdefault(normalize_header(name), name)
             if (field(names, DATE_FIELDS, False) and field(names, DESCRIPTION_FIELDS, False)
                     and (field(names, AMOUNT_FIELDS, False) or field(names, DEBIT_FIELDS, False))):
                 break
@@ -117,27 +121,60 @@ def load_csv(path, date_format):
         break
     else:
         raise ValueError("No supported date, description, and amount/debit header found in first 30 lines")
-    reader = csv.DictReader(lines[index:], delimiter=delimiter)
+    seen = defaultdict(int)
+    unique_header = []
+    for name in header:
+        seen[name] += 1
+        unique_header.append(name if seen[name] == 1 else f"{name} [duplicate {seen[name]}]")
+    reader = csv.DictReader(lines[index + 1:], delimiter=delimiter, fieldnames=unique_header)
     with_rows = list(reader)
+    preamble_account = "statement"
+    for line in lines[:index]:
+        cells = next(csv.reader([line], delimiter=delimiter))
+        for position, cell in enumerate(cells):
+            if normalize_header(cell) in {"account no", "account number", "account id"}:
+                preamble_account = next((value.strip() for value in cells[position + 1:] if value.strip()),
+                                        preamble_account)
     if date_format is None:
         date_format = infer_date_format([row[field(names, DATE_FIELDS)] for row in with_rows])
+        if date_format is None:
+            period_dates = re.findall(r"\b\d{1,2}[/\-]\d{1,2}[/\-]\d{4}\b", "\n".join(lines[:index]))
+            period_format = infer_date_format(period_dates)
+            if period_format:
+                sample_date = next((row[field(names, DATE_FIELDS)].strip().split()[0] for row in with_rows
+                                    if row.get(field(names, DATE_FIELDS), "").strip()), "")
+                separator_match = re.search(r"\d{1,2}([/\-])\d{1,2}", sample_date)
+                if separator_match:
+                    separator = separator_match.group(1)
+                    date_format = f"%d{separator}%m{separator}%Y" if period_format.startswith("%d") \
+                        else f"%m{separator}%d{separator}%Y"
     date_col = field(names, DATE_FIELDS)
     text_col = field(names, DESCRIPTION_FIELDS)
     amount_col = field(names, AMOUNT_FIELDS, False)
     debit_col = field(names, DEBIT_FIELDS, False)
     account_col = field(names, ACCOUNT_FIELDS, False)
+    direction_col = field(names, DIRECTION_FIELDS, False)
     rows = []
     for row in with_rows:
         if not row.get(date_col, "").strip() or row.get(text_col, "").strip().casefold().startswith(("total", "saldo")):
             continue
         if amount_col:
             amount = parse_amount(row[amount_col])
+            if direction_col:
+                direction = row[direction_col].strip().casefold()
+                if direction in {"dr", "debit"}:
+                    amount = -abs(amount)
+                elif direction in {"cr", "credit"}:
+                    amount = abs(amount)
+                elif direction:
+                    raise ValueError(f"Unsupported debit/credit direction: {row[direction_col]}")
         else:
             debit = parse_amount(row[debit_col]) if row[debit_col].strip() else 0
             amount = -abs(debit) if debit else 0
-        rows.append((row[account_col] if account_col else "statement",
+        rows.append((row[account_col].strip() if account_col else preamble_account,
                      parse_date(row[date_col], date_format), row[text_col], amount))
-    return rows
+    directional = bool(direction_col or (debit_col and not amount_col))
+    return (rows, directional) if with_direction else rows
 
 
 def load_pdf(path, date_format, *, with_direction=False):
@@ -198,8 +235,9 @@ def analyze(path, date_format=None, expense_sign="auto"):
     directional_files = []
     for current in paths:
         if current.suffix.casefold() == ".csv":
-            rows.extend(load_csv(current, date_format))
-            directional_files.append(False)
+            csv_rows, directional = load_csv(current, date_format, with_direction=True)
+            rows.extend(csv_rows)
+            directional_files.append(directional)
         elif current.suffix.casefold() == ".pdf":
             pdf_rows, directional = load_pdf(current, date_format, with_direction=True)
             rows.extend(pdf_rows)

@@ -1,0 +1,12 @@
+{
+  "source": "vinimabreu/ghostsubs",
+  "source_commit": "96f16489ac38a4272574ac657f2ba33f7486e1a5",
+  "generator_sha256": "dda96ab92965c8dd15fe943727cb20b0279f6bcbaf172a25a76a16a0d737197b",
+  "seed_start": 9000,
+  "seed_count": 100,
+  "planted_annual_groups": 400,
+  "predicted_groups": 400,
+  "true_positive_groups": 400,
+  "false_positive_groups": 0,
+  "false_positive_keys": {}
+}

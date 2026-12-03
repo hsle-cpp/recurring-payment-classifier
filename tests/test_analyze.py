@@ -1,11 +1,12 @@
 import csv
 import tempfile
 import unittest
+from datetime import date
 from pathlib import Path
 
 import pymupdf
 
-from recurring.analyze import analyze
+from recurring.analyze import analyze, load_csv
 
 
 class AnalyzeTests(unittest.TestCase):
@@ -87,6 +88,25 @@ class AnalyzeTests(unittest.TestCase):
             result = analyze(path)
             self.assertEqual(result["recurring_payments"], [])
             self.assertEqual(result["insufficient_evidence"]["irregular_two_observation_groups"], 1)
+
+    def test_timestamped_preamble_csv_with_duplicate_direction_columns(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "bank-c.csv"
+            with path.open("w", newline="") as stream:
+                writer = csv.writer(stream)
+                writer.writerow(["", "Account No.", "TEST-ACCOUNT-001"])
+                writer.writerow(["", "Period", "From 01/01/2026 To 29/03/2026"])
+                writer.writerow([])
+                writer.writerow(["Transaction Date", "Description", "Amount", "Dr / Cr", "Balance", "Dr / Cr"])
+                for day, month in ((5, 1), (6, 2), (7, 3)):
+                    writer.writerow([f"{day:02d}-{month:02d}-2026 09:05:40", "Stream Box", "14.99", "DR",
+                                     "100.00", "CR"])
+                writer.writerow(["08-03-2026 10:00:00", "Salary", "500.00", "CR", "600.00", "DR"])
+            self.assertEqual(load_csv(path, None)[0][1], date(2026, 1, 5))
+            result = analyze(path)
+            self.assertEqual(result["months_by_account"], {"TEST-ACCOUNT-001": 3})
+            self.assertEqual(result["expense_count"], 3)
+            self.assertEqual(result["recurring_payments"][0]["merchant"], "stream box")
 
     def test_three_month_csv_returns_recurring_payments(self):
         result = analyze(Path("prototype/sample_statement.csv"))

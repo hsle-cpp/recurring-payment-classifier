@@ -1,0 +1,23 @@
+{
+  "source": "Misata preview",
+  "window_days": 800,
+  "rule": "2-3 charges, all gaps 330-400 days, amount range <=15% of median",
+  "partitions": {
+    "train": {
+      "positive_groups": 14,
+      "fp": 80,
+      "tp": 13,
+      "fn": 1
+    },
+    "validation": {
+      "positive_groups": 1,
+      "fp": 15,
+      "tp": 1
+    },
+    "test": {
+      "positive_groups": 2,
+      "fp": 25,
+      "tp": 2
+    }
+  }
+}

@@ -48,6 +48,10 @@ Common names such as `posted_date`, `descriptor`, and `account_id` are accepted,
 along with selected Portuguese headers. The importer handles comma, semicolon,
 tab, or pipe delimiters, short preambles, UTF-8 or Windows-1252 text, and common
 decimal-comma amounts.
+For exports with `Amount` and `Dr / Cr`, debit and credit direction is read from
+that column even if the header appears again for the balance. A preamble account
+number is used to separate files from different accounts. Timestamped dates and
+an unambiguous statement period can resolve day/month order.
 For a single signed amount column containing both charges and credits, specify
 `--expense-sign negative` or `--expense-sign positive`. Slash dates with
 ambiguous day and month order require `--date-format`; the same applies to dash dates. Otherwise the importer
