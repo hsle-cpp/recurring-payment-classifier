@@ -59,6 +59,8 @@ The latter format uses `ACCOUNT NUMBER` on the cover to separate accounts.
 Scanned PDFs and other layouts require conversion to CSV first. The analyzer uses the most
 recent 120 days per account. Load only the model file included with this
 repository, because joblib model files can execute code when loaded.
+The output counts merchant groups seen only once as insufficient evidence;
+annual charges cannot be established from a single observation in this window.
 
 The earlier rule-based prototype remains available:
 

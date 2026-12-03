@@ -235,6 +235,9 @@ def analyze(path, date_format=None, expense_sign="auto"):
             "insufficient_accounts": sorted(set(months_by_account) - eligible_accounts),
             "analysis_window_days": 120,
             "expense_count": len(expenses),
+            "insufficient_evidence": {
+                "single_observation_groups": sum(len(items) == 1 for items in groups.values()),
+                "note": "A merchant seen once cannot establish recurrence; annual and other long cadences need more history."},
             "recurring_payments": sorted(results, key=lambda result: (-result["confidence"], result["merchant"]))}
 
 

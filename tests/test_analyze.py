@@ -49,6 +49,19 @@ class AnalyzeTests(unittest.TestCase):
             self.assertEqual(result["expense_count"], 3)
             self.assertEqual({item["merchant"] for item in result["recurring_payments"]}, {"stream box"})
 
+    def test_single_annual_charge_is_marked_insufficient(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "sparse.csv"
+            with path.open("w", newline="") as stream:
+                writer = csv.writer(stream)
+                writer.writerows([["date", "description", "amount"],
+                                  ["2026-01-05", "Annual Cover", "-120"],
+                                  ["2026-02-05", "Groceries", "-80"],
+                                  ["2026-03-05", "Bus Ticket", "-12"]])
+            result = analyze(path)
+            self.assertEqual(result["recurring_payments"], [])
+            self.assertEqual(result["insufficient_evidence"]["single_observation_groups"], 3)
+
     def test_three_month_csv_returns_recurring_payments(self):
         result = analyze(Path("prototype/sample_statement.csv"))
         self.assertEqual(result["months"], 3)
