@@ -1,0 +1,16 @@
+{
+  "source": "abhiminav/personal-finance-intelligence",
+  "source_commit": "5cd7c8200dabaafa1d4956e90c20e9306b48efa5",
+  "pdf_sha256": "1f76fcc17a1ab8bc07b740db872ca8d49e8bd24056ed170ace38fd032e0043a3",
+  "csv_sha256": "277eda53c7c9b4faba2443a11ededaafdfa74199d5b1acbdf0f998acd02f7a75",
+  "expected_rows": 2393,
+  "parsed_rows": 2393,
+  "exact_matches": 2393,
+  "csv_pair": {
+    "bank_a_sha256": "9204f8a037ab53f847245cc43707339ccf8f2b8d6f88f1943cdf84a9c7403c51",
+    "bank_b_sha256": "3eec30bd2061cc39c2a52ecbbf0b0b17c233055623328a268f183a7385cb39fa",
+    "bank_a_rows": 471,
+    "bank_b_rows": 471,
+    "exact_matches": 471
+  }
+}

@@ -62,6 +62,19 @@ class AnalyzeTests(unittest.TestCase):
             self.assertEqual(result["recurring_payments"], [])
             self.assertEqual(result["insufficient_evidence"]["single_observation_groups"], 3)
 
+    def test_dash_day_first_csv(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "bank-b.csv"
+            with path.open("w", newline="") as stream:
+                writer = csv.writer(stream)
+                writer.writerows([["Txn Date", "Narration", "Withdrawal Amt", "Deposit Amt"],
+                                  ["14-01-2026", "Stream Box", "14.99", ""],
+                                  ["14-02-2026", "Stream Box", "14.99", ""],
+                                  ["14-03-2026", "Stream Box", "14.99", ""]])
+            result = analyze(path)
+            self.assertEqual(result["months"], 3)
+            self.assertIn("stream box", {item["merchant"] for item in result["recurring_payments"]})
+
     def test_three_month_csv_returns_recurring_payments(self):
         result = analyze(Path("prototype/sample_statement.csv"))
         self.assertEqual(result["months"], 3)

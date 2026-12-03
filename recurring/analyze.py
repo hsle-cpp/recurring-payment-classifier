@@ -43,18 +43,20 @@ def normalize_header(value):
 
 def infer_date_format(values):
     first_late = second_late = False
+    separator = None
     for value in values:
-        match = re.fullmatch(r"\s*(\d{1,2})/(\d{1,2})/\d{4}\s*", value or "")
+        match = re.fullmatch(r"\s*(\d{1,2})([/\-])(\d{1,2})\2\d{4}\s*", value or "")
         if match:
-            first, second = map(int, match.groups())
+            first, second = int(match.group(1)), int(match.group(3))
+            separator = match.group(2)
             first_late |= first > 12
             second_late |= second > 12
     if first_late and second_late:
         raise ValueError("Conflicting slash-date order; pass --date-format")
     if first_late:
-        return "%d/%m/%Y"
+        return f"%d{separator}%m{separator}%Y"
     if second_late:
-        return "%m/%d/%Y"
+        return f"%m{separator}%d{separator}%Y"
     return None
 
 
@@ -64,11 +66,14 @@ def parse_date(value, date_format):
     value = value.strip()
     if re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
         return date.fromisoformat(value)
-    if re.fullmatch(r"\d{1,2}/\d{1,2}/\d{4}", value):
-        first, second, _ = map(int, value.split("/"))
+    match = re.fullmatch(r"(\d{1,2})([/\-])(\d{1,2})\2(\d{4})", value)
+    if match:
+        first, second = int(match.group(1)), int(match.group(3))
+        separator = match.group(2)
         if first <= 12 and second <= 12:
-            raise ValueError("Ambiguous slash date; pass --date-format %m/%d/%Y or %d/%m/%Y")
-        return datetime.strptime(value, "%m/%d/%Y" if first <= 12 else "%d/%m/%Y").date()
+            raise ValueError("Ambiguous day/month date; pass --date-format")
+        return datetime.strptime(value, f"%m{separator}%d{separator}%Y" if first <= 12
+                                 else f"%d{separator}%m{separator}%Y").date()
     raise ValueError(f"Unsupported date: {value}")
 
 
@@ -142,9 +147,13 @@ def load_pdf(path, date_format):
     cover = document[0].get_text() if len(document) else ""
     account_match = re.search(r"ACCOUNT NUMBER\s*\n\s*([A-Za-z0-9*Xx-]+)", cover, re.IGNORECASE)
     account = account_match.group(1) if account_match else "statement"
+    if date_format is None:
+        slash_dates = [value for page in document
+                       for value in re.findall(r"\b\d{1,2}/\d{1,2}/\d{4}\b", page.get_text())]
+        date_format = infer_date_format(slash_dates)
     rows = []
     for page in document:
-        table_rows = extract_page(page)
+        table_rows = extract_page(page, date_format)
         if table_rows:
             rows.extend((account, day, description, amount) for _, day, description, amount in table_rows)
             continue

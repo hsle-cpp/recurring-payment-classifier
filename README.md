@@ -50,11 +50,13 @@ tab, or pipe delimiters, short preambles, UTF-8 or Windows-1252 text, and common
 decimal-comma amounts.
 For a single signed amount column containing both charges and credits, specify
 `--expense-sign negative` or `--expense-sign positive`. Slash dates with
-ambiguous day and month order require `--date-format`; otherwise the importer
+ambiguous day and month order require `--date-format`; the same applies to dash dates. Otherwise the importer
 infers order from unambiguous dates in the file. Selectable-text PDFs support
 one date-description-amount transaction per line and tables with `DATE`,
 `DESCRIPTION`, `DEPOSIT`, `WITHDRAWAL`, and `BALANCE` columns as in the
 [public synthetic PDF fixtures](https://github.com/AyonPal/bank-statement-pdf-parser/tree/c781b5fd41126dedc124dd9e5bc80016038bea5b/samples).
+They also support `DATE`, `DESCRIPTION`, `DEBIT`, `CREDIT`, and `BALANCE`
+tables with day/month/year dates as in this [second synthetic fixture](https://github.com/abhiminav/personal-finance-intelligence/tree/5cd7c8200dabaafa1d4956e90c20e9306b48efa5/data/sample).
 The latter format uses `ACCOUNT NUMBER` on the cover to separate accounts.
 Scanned PDFs and other layouts require conversion to CSV first. The analyzer uses the most
 recent 120 days per account. Load only the model file included with this

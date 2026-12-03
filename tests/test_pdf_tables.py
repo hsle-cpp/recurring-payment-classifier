@@ -9,6 +9,32 @@ from recurring.analyze import analyze, load_pdf
 
 
 class PdfTableTests(unittest.TestCase):
+    def test_debit_credit_table_with_slash_dates(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "debit-credit.pdf"
+            document = pymupdf.open()
+            page = document.new_page()
+            for x, label in ((50, "DATE"), (130, "DESCRIPTION"), (350, "DEBIT"),
+                             (430, "CREDIT"), (520, "BALANCE")):
+                page.insert_text((x, 80), label)
+            for y, day, description, debit in ((110, "14/01/2026", "STREAM BOX", True),
+                                               (150, "14/02/2026", "STREAM BOX", True),
+                                               (190, "14/03/2026", "STREAM BOX", True),
+                                               (230, "15/03/2026", "SALARY", False)):
+                page.insert_text((50, y), day)
+                page.insert_text((130, y), description)
+                page.insert_text((350 if debit else 430, y), "14.99" if debit else "500.00")
+                page.insert_text((520, y), "1000.00")
+            document.save(path)
+            document.close()
+            rows = load_pdf(path, None)
+            self.assertEqual(len(rows), 4)
+            self.assertEqual(rows[0][1:], (date(2026, 1, 14), "STREAM BOX", -14.99))
+            self.assertEqual(rows[-1][3], 500.0)
+            result = analyze(path, expense_sign="negative")
+            self.assertEqual(result["months"], 3)
+            self.assertIn("stream box", {item["merchant"] for item in result["recurring_payments"]})
+
     def test_separate_deposit_and_withdrawal_columns(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "table.pdf"
