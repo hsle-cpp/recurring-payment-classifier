@@ -113,6 +113,12 @@ class AnalyzeTests(unittest.TestCase):
         self.assertEqual(result["months"], 3)
         self.assertIn("stream box", {item["merchant"] for item in result["recurring_payments"]})
         self.assertTrue(all(0 <= item["confidence"] <= 1 for item in result["recurring_payments"]))
+        self.assertNotIn("candidate_scores", result)
+        diagnostic = analyze(Path("prototype/sample_statement.csv"), include_candidates=True)
+        scores = {(item["account"], item["merchant"]): item["confidence"]
+                  for item in diagnostic["candidate_scores"]}
+        for item in diagnostic["recurring_payments"]:
+            self.assertEqual(item["confidence"], round(scores[item["account"], item["merchant"]], 3))
 
     def test_text_pdf_rows_are_analyzed(self):
         with tempfile.TemporaryDirectory() as folder:

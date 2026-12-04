@@ -9,6 +9,7 @@ from collections import Counter, defaultdict
 from datetime import date, timedelta
 from pathlib import Path
 
+from experiments.calibration_metrics import candidate_calibration
 from recurring.analyze import analyze
 from recurring.features import key
 
@@ -33,7 +34,7 @@ def audit(dataset):
             writer.writerow(("account_id", "date", "description", "amount"))
             writer.writerows((row["account_id"], row["transaction_date"], row["descriptor"], row["amount_usd"])
                              for row in rows)
-        output = analyze(statement, expense_sign="negative")
+        output = analyze(statement, expense_sign="negative", include_candidates=True)
     predicted = {(row["account"], row["merchant"]) for row in output["recurring_payments"]}
     months = defaultdict(set)
     latest = {}
@@ -44,6 +45,7 @@ def audit(dataset):
     counts = Counter()
     by_category = defaultdict(Counter)
     mixed_groups = defaultdict(set)
+    group_labels = defaultdict(list)
     for row in rows:
         account, day = row["account_id"], date.fromisoformat(row["transaction_date"])
         if (len(months[account]) < 3 or day < latest[account] - timedelta(days=119)
@@ -52,6 +54,7 @@ def audit(dataset):
         truth = labels[row["transaction_id"]]["is_recurring"] == "True"
         group = (account, key(row["descriptor"]))
         mixed_groups[group].add(truth)
+        group_labels[group].append(truth)
         outcome = ("TP" if truth else "FP") if group in predicted else ("FN" if truth else "TN")
         counts[outcome] += 1
         by_category[labels[row["transaction_id"]]["true_category_code"]][outcome] += 1
@@ -66,6 +69,7 @@ def audit(dataset):
             "total_source_rows": len(rows), "eligible_accounts": len(months) - len(output["insufficient_accounts"]),
             "mixed_truth_groups": sum(len(values) > 1 for values in mixed_groups.values()),
             "predicted_groups": len(predicted), "overall": metrics(counts),
+            "candidate_calibration": candidate_calibration(output["candidate_scores"], group_labels),
             "by_category": {category: metrics(values) for category, values in sorted(by_category.items())}}
 
 

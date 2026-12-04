@@ -227,7 +227,7 @@ def cadence(gap):
     return f"about {round(gap)} days"
 
 
-def analyze(path, date_format=None, expense_sign="auto"):
+def analyze(path, date_format=None, expense_sign="auto", *, include_candidates=False):
     paths = [path] if isinstance(path, Path) else list(path)
     if not paths:
         raise ValueError("Provide at least one statement")
@@ -294,7 +294,7 @@ def analyze(path, date_format=None, expense_sign="auto"):
         results.append({"account": account, "merchant": merchant, "count": len(items),
                         "cadence": cadence(typical_gap), "next_expected_date": str(dates[-1] + timedelta(days=round(typical_gap))),
                         "confidence": round(probability, 3)})
-    return {"input": [str(current) for current in paths],
+    output = {"input": [str(current) for current in paths],
             "months": len({month for account in eligible_accounts for month in months_by_account[account]}),
             "months_by_account": {account: len(months) for account, months in months_by_account.items()},
             "insufficient_accounts": sorted(set(months_by_account) - eligible_accounts),
@@ -306,6 +306,11 @@ def analyze(path, date_format=None, expense_sign="auto"):
                                                          for items in groups.values()),
                 "note": "One charge or two charges at an unrecognized interval cannot establish recurrence; annual and other long cadences need more history."},
             "recurring_payments": sorted(results, key=lambda result: (-result["confidence"], result["merchant"]))}
+    if include_candidates:
+        output["candidate_scores"] = [
+            {"account": account, "merchant": merchant, "count": len(items), "confidence": float(probability)}
+            for ((account, merchant), items), probability in zip(candidates, probabilities)]
+    return output
 
 
 def main():

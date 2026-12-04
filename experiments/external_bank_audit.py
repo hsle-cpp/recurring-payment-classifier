@@ -9,6 +9,7 @@ from collections import Counter, defaultdict
 from datetime import date, timedelta
 from pathlib import Path
 
+from experiments.calibration_metrics import candidate_calibration
 from recurring.analyze import analyze
 from recurring.features import key
 
@@ -27,7 +28,7 @@ def audit(source):
             writer.writerow(("account_id", "date", "description", "amount"))
             writer.writerows((row["account_id"], row["timestamp"][:10], row["label"], row["amount"])
                              for row in rows)
-        output = analyze(statement, expense_sign="negative")
+        output = analyze(statement, expense_sign="negative", include_candidates=True)
     predicted = {(item["account"], item["merchant"]) for item in output["recurring_payments"]}
     months = defaultdict(set)
     latest = {}
@@ -41,6 +42,7 @@ def audit(source):
     errors = defaultdict(Counter)
     group_sizes = Counter()
     group_truth = defaultdict(set)
+    group_labels = defaultdict(list)
     eligible = []
     for row in rows:
         account = row["account_id"]
@@ -54,6 +56,7 @@ def audit(source):
     for row, group in eligible:
         truth = row["is_subscription"] == "True" or row["subcategory"] in RECURRING_SUBCATEGORIES
         group_truth[group].add(truth)
+        group_labels[group].append(truth)
         outcome = ("TP" if truth else "FP") if group in predicted else ("FN" if truth else "TN")
         confusion[outcome] += 1
         by_country[row["country"]][outcome] += 1
@@ -77,6 +80,7 @@ def audit(source):
                 if (row["is_subscription"] == "True" or row["subcategory"] in RECURRING_SUBCATEGORIES)
                 and group not in predicted).items())),
             "predicted_groups": len(predicted), "overall": metrics(confusion),
+            "candidate_calibration": candidate_calibration(output["candidate_scores"], group_labels),
             "largest_error_categories": {kind: dict(counts.most_common(10)) for kind, counts in errors.items()},
             "by_country": {country: metrics(counts) for country, counts in sorted(by_country.items())}}
 
