@@ -6,7 +6,7 @@ import json
 import math
 import re
 import unicodedata
-from collections import defaultdict
+from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from statistics import median
@@ -232,24 +232,35 @@ def analyze(path, date_format=None, expense_sign="auto", *, include_candidates=F
     if not paths:
         raise ValueError("Provide at least one statement")
     rows = []
+    retained_counts = Counter()
     directional_files = []
     for current in paths:
         if current.suffix.casefold() == ".csv":
             csv_rows, directional = load_csv(current, date_format, with_direction=True)
-            rows.extend(csv_rows)
+            file_rows = csv_rows
             directional_files.append(directional)
         elif current.suffix.casefold() == ".pdf":
             pdf_rows, directional = load_pdf(current, date_format, with_direction=True)
-            rows.extend(pdf_rows)
+            file_rows = pdf_rows
             directional_files.append(directional)
         else:
             raise ValueError("Expected .csv or text-based .pdf")
-    rows = list(dict.fromkeys(rows))
+        file_counts = Counter()
+        for row in file_rows:
+            file_counts[row] += 1
+            if file_counts[row] > retained_counts[row]:
+                rows.append(row)
+        for row, count in file_counts.items():
+            retained_counts[row] = max(retained_counts[row], count)
     if not rows:
         raise ValueError("Statement contains no transactions")
     months_by_account = defaultdict(set)
+    earliest = {}
+    latest = {}
     for account, day, _, _ in rows:
         months_by_account[account].add((day.year, day.month))
+        earliest[account] = min(earliest.get(account, day), day)
+        latest[account] = max(latest.get(account, day), day)
     eligible_accounts = {account for account, months in months_by_account.items() if len(months) >= 3}
     if not eligible_accounts:
         raise ValueError("At least three calendar months per account are required")
@@ -261,13 +272,16 @@ def analyze(path, date_format=None, expense_sign="auto", *, include_candidates=F
             expense_sign = "negative"
         else:
             expense_sign = "positive" if True in signs else "negative"
-    latest = {account: max(day for other, day, _, _ in rows if other == account)
-              for account in eligible_accounts}
     expenses = [(account, day, description, abs(amount), "") for account, day, description, amount in rows
                 if account in eligible_accounts
                 if day >= latest[account] - timedelta(days=119)
                 if amount and (amount < 0 if expense_sign == "negative" else amount > 0)
                 if payment_description(description)]
+    older_expenses = Counter(account for account, day, description, amount in rows
+                             if account in eligible_accounts
+                             and day < latest[account] - timedelta(days=119)
+                             and amount and (amount < 0 if expense_sign == "negative" else amount > 0)
+                             and payment_description(description))
     groups = defaultdict(list)
     for item in expenses:
         groups[(item[0], key(item[2]))].append(item)
@@ -297,8 +311,12 @@ def analyze(path, date_format=None, expense_sign="auto", *, include_candidates=F
     output = {"input": [str(current) for current in paths],
             "months": len({month for account in eligible_accounts for month in months_by_account[account]}),
             "months_by_account": {account: len(months) for account, months in months_by_account.items()},
+            "history_span_days_by_account": {account: (latest[account] - earliest[account]).days + 1
+                                             for account in months_by_account},
             "insufficient_accounts": sorted(set(months_by_account) - eligible_accounts),
             "analysis_window_days": 120,
+            "older_expenses_outside_window_by_account": {account: older_expenses[account]
+                                                         for account in sorted(eligible_accounts)},
             "expense_count": len(expenses),
             "insufficient_evidence": {
                 "single_observation_groups": sum(len(items) == 1 for items in groups.values()),

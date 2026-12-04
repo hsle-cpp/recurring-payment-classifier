@@ -10,6 +10,39 @@ from recurring.analyze import analyze, load_csv
 
 
 class AnalyzeTests(unittest.TestCase):
+    def test_identical_same_day_charges_survive_overlapping_exports(self):
+        with tempfile.TemporaryDirectory() as folder:
+            paths = []
+            for name in ("first.csv", "overlap.csv"):
+                path = Path(folder) / name
+                with path.open("w", newline="") as stream:
+                    writer = csv.writer(stream)
+                    writer.writerows([["date", "description", "amount"],
+                                      ["2026-01-05", "Stream Box", "-14.99"],
+                                      ["2026-02-05", "Stream Box", "-14.99"],
+                                      ["2026-03-05", "Stream Box", "-14.99"],
+                                      ["2026-03-06", "Coffee Shop", "-5.00"],
+                                      ["2026-03-06", "Coffee Shop", "-5.00"]])
+                paths.append(path)
+            single = analyze(paths[0])
+            combined = analyze(paths)
+            self.assertEqual(single["expense_count"], 5)
+            self.assertEqual(combined["expense_count"], 5)
+            self.assertEqual(single["recurring_payments"], combined["recurring_payments"])
+
+    def test_longer_history_reports_expenses_outside_scored_window(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "five-months.csv"
+            with path.open("w", newline="") as stream:
+                writer = csv.writer(stream)
+                writer.writerow(["date", "description", "amount"])
+                for month in (1, 2, 3, 4, 5):
+                    writer.writerow([f"2026-{month:02d}-05", "Stream Box", "-14.99"])
+            result = analyze(path)
+            self.assertEqual(result["months_by_account"], {"statement": 5})
+            self.assertEqual(result["history_span_days_by_account"], {"statement": 121})
+            self.assertEqual(result["older_expenses_outside_window_by_account"], {"statement": 1})
+
     def test_multiple_monthly_files_for_one_account(self):
         with tempfile.TemporaryDirectory() as folder:
             paths = []

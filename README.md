@@ -42,6 +42,9 @@ Pass one file or several monthly files. Files without an account identifier are
 treated as the same account; include an `account_id` column in CSV exports when
 combining accounts. The result reports month coverage per account and skips any
 account with fewer than three calendar months.
+When files overlap, identical rows are counted up to the greatest number of
+copies present in one file. This preserves two genuinely identical same-day
+charges recorded together while avoiding double counting repeated exports.
 
 For CSV, provide a date, description, and amount column (or a debit column).
 Common names such as `posted_date`, `descriptor`, and `account_id` are accepted,
@@ -75,6 +78,9 @@ annual charges cannot be established from a single observation in this window.
 Two charges at an unrecognized interval also remain insufficient evidence.
 The current 120-day model does not infer annual cadence from older charges in
 longer statements.
+For longer inputs, `history_span_days_by_account` and
+`older_expenses_outside_window_by_account` show the observed history and how
+many expense rows the model did not score.
 
 The earlier rule-based prototype remains available:
 
