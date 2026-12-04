@@ -67,6 +67,20 @@ Candidate-group calibration was audited separately with the frozen model's unrou
 
 Annual cadence remains an unsupported output. A strict rule requiring two or three charges, all gaps of 330–400 days, and amounts within 15% of the median found all 400 planted yearly groups across 100 development seeds of the [Ghostsubs generator](https://github.com/vinimabreu/ghostsubs/tree/96f16489ac38a4272574ac657f2ba33f7486e1a5) with no extra groups in that generator. On the labeled Misata preview it found 16 annual groups but also produced 120 false groups. See the [seed probe](experiments/annual_rule_probe.py), [seed report](experiments/annual_rule_probe_report.json), [Misata probe](experiments/annual_misata_probe.py), and [Misata report](experiments/annual_misata_probe_report.json). That cross-source failure does not support a calibrated annual confidence or a general annual detection rule.
 
+## Acceptance audit (December 4, 2026)
+
+| Original requirement | Current evidence | Status |
+| --- | --- | --- |
+| CLI accepts at least three months per account and returns merchant, cadence, next date, and confidence | Analyzer and end-to-end tests; one- and two-observation limits reported as insufficient evidence | Met for supported CSV and selectable-text PDF layouts |
+| Common CSV names and text-PDF rows | Exact parser comparisons: 54 plus 2,393 PDF rows, 471 paired CSV rows, and 10 Bank C rows | Met for tested layouts; arbitrary layouts remain unverified |
+| Customer-disjoint 70/15/15 split, validation-only threshold, untouched original tests | Split and threshold code in `train_recurrence.py`; Household and Misata test identities were repeatedly inspected during development | Split and threshold procedure met; untouched-test condition not met |
+| Original source test precision >= .90, recall >= .80, candidate ECE <= .10 | Household .967/.967/.007; Misata .940/.920/.012 in `model_report.json` | Numeric values pass, but test reuse prevents an untouched claim |
+| Fresh labeled synthetic confirmation | Independent generator .993/.990/.037; new bank seed .945/.844/.003 in the current audit reports | Passes numeric targets on those sources; replacement for the original identity condition needs user decision |
+| Series, cadence, next-date, unsupported-format, and class-count reporting | `model_report.json`, parser errors, and aggregate audit reports | Reported with the limits described above |
+| General accuracy on arbitrary real banks | No user data is used; public/synthetic examples only | Unverified; no broad real-bank claim |
+
+The original gate remains open until the untouched-test condition is resolved. The external checks do not prove that every selectable-text PDF layout or real bank export is supported.
+
 ## Data collected and reviewed
 
 The repository records source details in `data/source_catalog.json`, download URLs and hashes in `data/download_manifest.json`, and structural checks in `data/quality_audit.json`. Raw downloads are excluded from Git. Restore and audit them with:
