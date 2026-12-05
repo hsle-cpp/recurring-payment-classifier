@@ -14,8 +14,13 @@ class PdfTableTests(unittest.TestCase):
             path = Path(folder) / "mixed-layout.pdf"
             document = pymupdf.open()
             page = document.new_page()
-            for x, label in ((50, "DATE"), (130, "DESCRIPTION"), (350, "DEBIT"),
-                             (430, "CREDIT"), (520, "BALANCE")):
+            for x, label in (
+                (50, "DATE"),
+                (130, "DESCRIPTION"),
+                (350, "DEBIT"),
+                (430, "CREDIT"),
+                (520, "BALANCE"),
+            ):
                 page.insert_text((x, 80), label)
             page.insert_text((50, 110), "14/01/2026")
             page.insert_text((130, 110), "STREAM BOX")
@@ -38,16 +43,25 @@ class PdfTableTests(unittest.TestCase):
             path = Path(folder) / "debit-credit.pdf"
             document = pymupdf.open()
             page = document.new_page()
-            for x, label in ((50, "DATE"), (130, "DESCRIPTION"), (350, "DEBIT"),
-                             (430, "CREDIT"), (520, "BALANCE")):
+            for x, label in (
+                (50, "DATE"),
+                (130, "DESCRIPTION"),
+                (350, "DEBIT"),
+                (430, "CREDIT"),
+                (520, "BALANCE"),
+            ):
                 page.insert_text((x, 80), label)
-            for y, day, description, debit in ((110, "14/01/2026", "STREAM BOX", True),
-                                               (150, "14/02/2026", "STREAM BOX", True),
-                                               (190, "14/03/2026", "STREAM BOX", True),
-                                               (230, "15/03/2026", "SALARY", False)):
+            for y, day, description, debit in (
+                (110, "14/01/2026", "STREAM BOX", True),
+                (150, "14/02/2026", "STREAM BOX", True),
+                (190, "14/03/2026", "STREAM BOX", True),
+                (230, "15/03/2026", "SALARY", False),
+            ):
                 page.insert_text((50, y), day)
                 page.insert_text((130, y), description)
-                page.insert_text((350 if debit else 430, y), "14.99" if debit else "500.00")
+                page.insert_text(
+                    (350 if debit else 430, y), "14.99" if debit else "500.00"
+                )
                 page.insert_text((520, y), "1000.00")
             document.save(path)
             document.close()
@@ -57,15 +71,23 @@ class PdfTableTests(unittest.TestCase):
             self.assertEqual(rows[-1][3], 500.0)
             result = analyze(path)
             self.assertEqual(result["months"], 3)
-            self.assertIn("stream box", {item["merchant"] for item in result["recurring_payments"]})
+            self.assertIn(
+                "stream box",
+                {item["merchant"] for item in result["recurring_payments"]},
+            )
 
     def test_separate_deposit_and_withdrawal_columns(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "table.pdf"
             document = pymupdf.open()
             page = document.new_page()
-            for x, label in ((50, "DATE"), (130, "DESCRIPTION"), (350, "DEPOSIT"),
-                             (430, "WITHDRAWAL"), (520, "BALANCE")):
+            for x, label in (
+                (50, "DATE"),
+                (130, "DESCRIPTION"),
+                (350, "DEPOSIT"),
+                (430, "WITHDRAWAL"),
+                (520, "BALANCE"),
+            ):
                 page.insert_text((x, 80), label)
             transactions = [
                 (110, "03-01-2026", "STREAM BOX", 14.99, False),
@@ -86,7 +108,10 @@ class PdfTableTests(unittest.TestCase):
             self.assertEqual(rows[-1][1:], (date(2026, 3, 4), "SALARY", 500.0))
             result = analyze(path)
             self.assertEqual(result["months"], 3)
-            self.assertIn("stream box", {item["merchant"] for item in result["recurring_payments"]})
+            self.assertIn(
+                "stream box",
+                {item["merchant"] for item in result["recurring_payments"]},
+            )
 
 
 if __name__ == "__main__":

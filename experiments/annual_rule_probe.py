@@ -2,6 +2,7 @@
 
 import argparse
 import hashlib
+import itertools
 import json
 import sys
 import tempfile
@@ -12,8 +13,12 @@ from statistics import median
 from recurring.analyze import load_csv
 from recurring.features import key, payment_description
 
-ANNUAL_KEYS = {"adobe creative cloud ca", "amazon prime", "costco annual renewal",
-               "planet fit annual fee"}
+ANNUAL_KEYS = {
+    "adobe creative cloud ca",
+    "amazon prime",
+    "costco annual renewal",
+    "planet fit annual fee",
+}
 
 
 def candidates(path):
@@ -21,17 +26,24 @@ def candidates(path):
     latest = max(row[1] for row in rows)
     groups = defaultdict(list)
     for _, day, description, amount in rows:
-        if amount < 0 and payment_description(description) and (latest - day).days <= 800:
+        if (
+            amount < 0
+            and payment_description(description)
+            and (latest - day).days <= 800
+        ):
             groups[key(description)].append((day, -amount))
     found = set()
     for merchant, items in groups.items():
         if not 2 <= len(items) <= 3:
             continue
         ordered = sorted(items)
-        gaps = [(right[0] - left[0]).days for left, right in zip(ordered, ordered[1:])]
+        gaps = [
+            (right[0] - left[0]).days for left, right in itertools.pairwise(ordered)
+        ]
         amounts = [amount for _, amount in ordered]
-        if (all(330 <= gap <= 400 for gap in gaps)
-                and max(amounts) - min(amounts) <= .15 * median(amounts)):
+        if all(330 <= gap <= 400 for gap in gaps) and max(amounts) - min(
+            amounts
+        ) <= 0.15 * median(amounts):
             found.add(merchant)
     return found
 
@@ -57,12 +69,25 @@ def main():
             for merchant in predicted - ANNUAL_KEYS:
                 false_keys[merchant] += 1
             found_count += len(predicted)
-    print(json.dumps({"source": "vinimabreu/ghostsubs", "source_commit": "96f16489ac38a4272574ac657f2ba33f7486e1a5",
-                      "generator_sha256": hashlib.sha256((args.generator / "scripts/make_examples.py").read_bytes()).hexdigest(),
-                      "seed_start": args.start, "seed_count": args.count, "planted_annual_groups": 4 * args.count,
-                      "predicted_groups": found_count, "true_positive_groups": true_positive,
-                      "false_positive_groups": false_positive,
-                      "false_positive_keys": dict(sorted(false_keys.items()))}, indent=2))
+    print(
+        json.dumps(
+            {
+                "source": "vinimabreu/ghostsubs",
+                "source_commit": "96f16489ac38a4272574ac657f2ba33f7486e1a5",
+                "generator_sha256": hashlib.sha256(
+                    (args.generator / "scripts/make_examples.py").read_bytes()
+                ).hexdigest(),
+                "seed_start": args.start,
+                "seed_count": args.count,
+                "planted_annual_groups": 4 * args.count,
+                "predicted_groups": found_count,
+                "true_positive_groups": true_positive,
+                "false_positive_groups": false_positive,
+                "false_positive_keys": dict(sorted(false_keys.items())),
+            },
+            indent=2,
+        )
+    )
 
 
 if __name__ == "__main__":

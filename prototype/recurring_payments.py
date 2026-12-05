@@ -2,6 +2,7 @@
 
 import argparse
 import csv
+import itertools
 import re
 from collections import defaultdict
 from datetime import date, timedelta
@@ -47,7 +48,7 @@ def detect(payments):
     if len(payments) < 3:
         return None
     dates, amounts = zip(*sorted(payments))
-    gaps = [(second - first).days for first, second in zip(dates, dates[1:])]
+    gaps = [(second - first).days for first, second in itertools.pairwise(dates)]
     interval = median(gaps)
     if interval <= 0 or any(abs(gap - interval) > 3 for gap in gaps):
         return None
@@ -59,7 +60,9 @@ def detect(payments):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("statement", type=Path)
-    parser.add_argument("--labels", type=Path, help="Optional merchant-level ground truth.")
+    parser.add_argument(
+        "--labels", type=Path, help="Optional merchant-level ground truth."
+    )
     args = parser.parse_args()
     try:
         groups = load_statement(args.statement)
@@ -71,11 +74,15 @@ def main():
                     for row in csv.DictReader(source)
                 }
             if labels.keys() != {merchant for merchant, _ in groups}:
-                raise ValueError("Labels must cover every imported merchant exactly once.")
+                raise ValueError(
+                    "Labels must cover every imported merchant exactly once."
+                )
     except (OSError, ValueError, KeyError, ArithmeticError) as error:
         parser.error(str(error))
 
-    print(f"Imported {sum(map(len, groups.values()))} payments across {len(groups)} merchants.")
+    print(
+        f"Imported {sum(map(len, groups.values()))} payments across {len(groups)} merchants."
+    )
     print("Merchant | Category | Interval (days) | Next expected payment")
     outcomes = []
     for (merchant, category), payments in sorted(groups.items()):

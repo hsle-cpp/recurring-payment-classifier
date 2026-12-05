@@ -20,14 +20,22 @@ def main():
     actual = load_csv(path, None)
     sys.path.insert(0, str(checkout))
     from data.ingestion import ingest_csv
+
     expected = ingest_csv(str(path))
     matches = sum(
-        row[1] == label.date and row[2] == label.description
-        and abs(row[3] - (label.credit - label.debit)) < .001
-        for row, label in zip(actual, expected))
-    report = {"source": "abhiminav/personal-finance-intelligence", "source_commit": SOURCE_COMMIT,
-              "csv_sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
-              "source_parser_rows": len(expected), "our_parser_rows": len(actual), "exact_matches": matches}
+        row[1] == label.date
+        and row[2] == label.description
+        and abs(row[3] - (label.credit - label.debit)) < 0.001
+        for row, label in zip(actual, expected)
+    )
+    report = {
+        "source": "abhiminav/personal-finance-intelligence",
+        "source_commit": SOURCE_COMMIT,
+        "csv_sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+        "source_parser_rows": len(expected),
+        "our_parser_rows": len(actual),
+        "exact_matches": matches,
+    }
     print(json.dumps(report, indent=2))
     if len(actual) != len(expected) or matches != len(expected):
         raise SystemExit(1)

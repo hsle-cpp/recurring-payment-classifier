@@ -1,9 +1,10 @@
 """Restore research downloads, checking each file against its recorded checksum."""
+
 import hashlib
 import json
-from pathlib import Path
 import urllib.request
 import zipfile
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -19,8 +20,13 @@ def main():
         else:
             with urllib.request.urlopen(entry["url"], timeout=60) as response:
                 content = response.read()
-        if len(content) != entry["bytes"] or hashlib.sha256(content).hexdigest() != entry["sha256"]:
-            raise ValueError(f"Source content changed or local file is corrupt: {entry['path']}")
+        if (
+            len(content) != entry["bytes"]
+            or hashlib.sha256(content).hexdigest() != entry["sha256"]
+        ):
+            raise ValueError(
+                f"Source content changed or local file is corrupt: {entry['path']}"
+            )
         if not path.exists():
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(content)

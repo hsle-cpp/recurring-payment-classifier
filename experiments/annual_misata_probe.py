@@ -2,6 +2,7 @@
 
 import csv
 import hashlib
+import itertools
 import json
 from collections import Counter, defaultdict
 from datetime import date
@@ -23,14 +24,18 @@ def looks_annual(items):
     if not 2 <= len(items) <= 3:
         return False
     ordered = sorted(items, key=lambda item: item[0])
-    gaps = [(right[0] - left[0]).days for left, right in zip(ordered, ordered[1:])]
+    gaps = [(right[0] - left[0]).days for left, right in itertools.pairwise(ordered)]
     amounts = [item[1] for item in ordered]
-    return (all(330 <= gap <= 400 for gap in gaps)
-            and max(amounts) - min(amounts) <= .15 * median(amounts))
+    return all(330 <= gap <= 400 for gap in gaps) and max(amounts) - min(
+        amounts
+    ) <= 0.15 * median(amounts)
 
 
 def main():
-    frequencies = {row["stream_id"]: row["frequency"] for row in read(BASE / "recurring_streams.csv")}
+    frequencies = {
+        row["stream_id"]: row["frequency"]
+        for row in read(BASE / "recurring_streams.csv")
+    }
     rows = list(read(BASE / "transactions.csv"))
     latest = {}
     for row in rows:
@@ -40,16 +45,23 @@ def main():
     for row in rows:
         account, day = row["account_id"], date.fromisoformat(row["posted_date"])
         amount = float(row["amount"])
-        if amount < 0 and payment_description(row["description"]) and (latest[account] - day).days <= 800:
+        if (
+            amount < 0
+            and payment_description(row["description"])
+            and (latest[account] - day).days <= 800
+        ):
             groups[(account, key(row["description"]))].append(
-                (day, -amount, row["stream_id"], row["customer_id"]))
+                (day, -amount, row["stream_id"], row["customer_id"])
+            )
     counts = defaultdict(Counter)
     positive_groups = defaultdict(int)
     for items in groups.values():
         if not items or not items[0][3]:
             continue
         identity = items[0][3]
-        rank = int(hashlib.sha256(("misata:" + identity).encode()).hexdigest(), 16) % 100
+        rank = (
+            int(hashlib.sha256(("misata:" + identity).encode()).hexdigest(), 16) % 100
+        )
         partition = "train" if rank < 70 else "validation" if rank < 85 else "test"
         annual = [item for item in items if frequencies.get(item[2]) == "annual"]
         if len(annual) >= 2:
@@ -59,10 +71,15 @@ def main():
             counts[partition]["tp" if len(annual) == len(items) else "fp"] += 1
         elif len(annual) >= 2:
             counts[partition]["fn"] += 1
-    report = {"source": "Misata preview", "window_days": 800,
-              "rule": "2-3 charges, all gaps 330-400 days, amount range <=15% of median",
-              "partitions": {name: {"positive_groups": positive_groups[name], **counts[name]}
-                             for name in ("train", "validation", "test")}}
+    report = {
+        "source": "Misata preview",
+        "window_days": 800,
+        "rule": "2-3 charges, all gaps 330-400 days, amount range <=15% of median",
+        "partitions": {
+            name: {"positive_groups": positive_groups[name], **counts[name]}
+            for name in ("train", "validation", "test")
+        },
+    }
     print(json.dumps(report, indent=2))
 
 
