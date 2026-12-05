@@ -11,8 +11,11 @@ their billing cycles from six months of bank or credit-card transactions.
 An experimental trained model accepts CSV and supported selectable-text PDF
 statements with at least three calendar months per account. It returns likely recurring
 expenses with estimated cadence, next date, and a calibrated model score.
-The model was trained on synthetic data. A fresh mixed-country synthetic holdout
-reached 0.945 transaction precision and 0.844 recall, but scores have not been
+The model was trained on synthetic data. With the model and threshold frozen, two
+new synthetic holdouts met the user-authorized acceptance gate: mixed-country bank
+transactions reached 0.948 precision and 0.878 recall, and an independent
+household generator reached 0.974 precision and 0.994 recall. Candidate-group
+calibration error was 0.0034 and 0.0371, respectively. These scores have not been
 validated on arbitrary real statements or PDF layouts. See [Project documentation](PROJECT.md)
 for the acceptance gate, provenance, and limitations.
 

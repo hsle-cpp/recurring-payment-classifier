@@ -1,0 +1,154 @@
+{
+  "source": "mbazouz/synthetic-bank-dataset",
+  "source_commit": "7418fa18ebc261c81a0133ead633d63e84a03cf9",
+  "source_sha256": "3e289c7d7185cd90dca623607df3e0fad7fbb86e94bfb4b47f22153ab48d9a7c",
+  "truth_definition": "is_subscription or recurring rent/loan subcategory; debit transactions only",
+  "total_source_rows": 92131,
+  "eligible_accounts": 321,
+  "mixed_truth_groups": 175,
+  "positive_rows_in_singletons": 203,
+  "false_negatives_by_group_size": {
+    "1": 203,
+    "2": 80,
+    "3": 42,
+    "4": 48,
+    "5": 79
+  },
+  "predicted_groups": 976,
+  "overall": {
+    "counts": {
+      "FN": 452,
+      "FP": 178,
+      "TN": 52892,
+      "TP": 3252
+    },
+    "precision": 0.9481,
+    "recall": 0.878
+  },
+  "candidate_calibration": {
+    "candidates": 8442,
+    "positive_candidates": 992,
+    "ece": 0.0034,
+    "brier": 0.0055,
+    "reliability_bins": [
+      {
+        "bin": 0,
+        "count": 7393,
+        "mean_confidence": 0.0018,
+        "observed_positive_rate": 0.002
+      },
+      {
+        "bin": 1,
+        "count": 65,
+        "mean_confidence": 0.1495,
+        "observed_positive_rate": 0.2923
+      },
+      {
+        "bin": 2,
+        "count": 1,
+        "mean_confidence": 0.2857,
+        "observed_positive_rate": 0.0
+      },
+      {
+        "bin": 3,
+        "count": 5,
+        "mean_confidence": 0.3333,
+        "observed_positive_rate": 0.2
+      },
+      {
+        "bin": 4,
+        "count": 2,
+        "mean_confidence": 0.4273,
+        "observed_positive_rate": 0.0
+      },
+      {
+        "bin": 5,
+        "count": 2,
+        "mean_confidence": 0.5556,
+        "observed_positive_rate": 0.5
+      },
+      {
+        "bin": 6,
+        "count": 1,
+        "mean_confidence": 0.69,
+        "observed_positive_rate": 0.0
+      },
+      {
+        "bin": 7,
+        "count": 11,
+        "mean_confidence": 0.7292,
+        "observed_positive_rate": 0.6364
+      },
+      {
+        "bin": 8,
+        "count": 60,
+        "mean_confidence": 0.8203,
+        "observed_positive_rate": 0.9167
+      },
+      {
+        "bin": 9,
+        "count": 902,
+        "mean_confidence": 0.9822,
+        "observed_positive_rate": 0.9911
+      }
+    ]
+  },
+  "largest_error_categories": {
+    "FN": {
+      "subscriptions/streaming_video": 132,
+      "telecom/mobile": 55,
+      "energie/electricite": 38,
+      "abonnements/streaming_musique": 34,
+      "utilities/water": 25,
+      "abonnements/streaming_video": 24,
+      "telecom/internet_fixe": 17,
+      "subscriptions/cloud": 13,
+      "utilities/electricity": 11,
+      "housing/home_insurance": 10
+    },
+    "FP": {
+      "subscriptions/streaming_video": 51,
+      "subscriptions/streaming_music": 33,
+      "abonnements/streaming_video": 33,
+      "subscriptions/gym": 17,
+      "subscriptions/cloud": 14,
+      "shopping/ecommerce": 11,
+      "abonnements/presse": 4,
+      "finance/credit_conso": 4,
+      "subscriptions/news": 3,
+      "abonnements/streaming_musique": 3
+    }
+  },
+  "by_country": {
+    "FR": {
+      "counts": {
+        "FN": 162,
+        "FP": 49,
+        "TN": 17648,
+        "TP": 1122
+      },
+      "precision": 0.9582,
+      "recall": 0.8738
+    },
+    "GB": {
+      "counts": {
+        "FN": 122,
+        "FP": 46,
+        "TN": 12053,
+        "TP": 720
+      },
+      "precision": 0.9399,
+      "recall": 0.8551
+    },
+    "US": {
+      "counts": {
+        "FN": 168,
+        "FP": 83,
+        "TN": 23191,
+        "TP": 1410
+      },
+      "precision": 0.9444,
+      "recall": 0.8935
+    }
+  }
+}

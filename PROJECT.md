@@ -55,7 +55,7 @@ The failed audit became development data. We excluded explicit nonpayment debits
 
 To reproduce the third source, clone the pinned generator into `data/raw/external_confirmation/synthetic_bank`, install its requirements, and run `python -m bank_gen.main --country mix --customers 500 --seed 4402 --start 2025-01-01 --end 2025-06-30 --format csv --output ./training_output` in that checkout. Use the same dates and `--customers 200 --seed 9937 --output ./final_holdout_output` to reproduce the final holdout. The reports include output SHA-256 values. Raw outputs remain excluded from Git.
 
-The numeric thresholds are met on the recorded synthetic sets, but **the full gate is not yet satisfied**: earlier models and thresholds were evaluated on the same Household and Misata test identities, so those results cannot be called untouched confirmation for those sources. The new bank seed is held out from training, but comes from a generator now used in training. Candidate-group calibration does not establish reliable confidence on real statements. The separate generator check below supplies independent synthetic confirmation; it does not reset the original test identities or establish arbitrary statement-format support.
+At that checkpoint, the original untouched-test condition was unsatisfied: earlier models and thresholds were evaluated on the same Household and Misata test identities. The new bank seed was held out from training, but came from a generator now used in training. Candidate-group calibration does not establish reliable confidence on real statements. The separate generator check below supplied independent synthetic confirmation; it did not reset the original test identities or establish arbitrary statement-format support. The later, user-authorized replacement gate and its result are recorded below.
 
 Re-fetching the public [Misata preview](https://huggingface.co/datasets/misatadata/us-bank-transactions) on December 4, 2026 returned the same 8,668,406-byte archive and SHA-256 `47785d36392c627dae0be401d671c51115645582f727f488e42a5b1907aebed8` recorded before training. It supplies no new untouched identities for that specific gate.
 
@@ -67,19 +67,33 @@ Candidate-group calibration was audited separately with the frozen model's unrou
 
 Annual cadence remains an unsupported output. A strict rule requiring two or three charges, all gaps of 330–400 days, and amounts within 15% of the median found all 400 planted yearly groups across 100 development seeds of the [Ghostsubs generator](https://github.com/vinimabreu/ghostsubs/tree/96f16489ac38a4272574ac657f2ba33f7486e1a5) with no extra groups in that generator. On the labeled Misata preview it found 16 annual groups but also produced 120 false groups. See the [seed probe](experiments/annual_rule_probe.py), [seed report](experiments/annual_rule_probe_report.json), [Misata probe](experiments/annual_misata_probe.py), and [Misata report](experiments/annual_misata_probe_report.json). That cross-source failure does not support a calibrated annual confidence or a general annual detection rule.
 
+## Authorized replacement acceptance gate (December 4, 2026)
+
+The user authorized replacing the historically inspected Misata and Household test-identity requirement with fresh public/synthetic holdouts. Before generating or scoring the replacement data, the frozen model and 0.50 decision threshold are fixed. The replacement checks use previously unused seed **271828** for 200 customers from the pinned mixed-country synthetic bank generator (January–June 2025) and seed **314159** at `starter` scale for the pinned, independent Household Spend Intelligence generator. The audit scripts receive only statement fields for inference and join generator labels afterward. Each holdout must independently achieve transaction precision >= 0.90, transaction recall >= 0.80, and candidate-group ECE <= 0.10. Record all confusion counts, candidate counts, and source/output hashes, including failures; do not tune on these seeds. The previously established parser and three-month CSV/PDF smoke requirements remain. This replacement measures the supported synthetic statement formats, not arbitrary real bank exports.
+
+The frozen analyzer passed both replacement holdouts without retraining or threshold changes. The [bank report](experiments/replacement_bank_holdout_report.json) records 92,131 source rows (SHA-256 `3e289c7d7185cd90dca623607df3e0fad7fbb86e94bfb4b47f22153ab48d9a7c`), 321 eligible accounts, 3,252 true positives, 178 false positives, 452 false negatives, and 52,892 true negatives. Precision was **0.948**, recall **0.878**, and candidate-group ECE **0.0034** across 8,442 candidates. The [independent household report](experiments/replacement_household_holdout_report.json) records 50,000 source rows (SHA-256 `a260a3833557ca365405bfd10e7dce6c57ec23cd572756d5cf59cba924838ac3`), 226 eligible accounts, 1,548 true positives, 42 false positives, nine false negatives, and 14,559 true negatives. Precision was **0.974**, recall **0.994**, and candidate-group ECE **0.0371** across 1,637 candidates. The reports retain calibration bins and source-specific breakdowns. Source rows are synthetic and remain outside Git.
+
+Reproduce the replacement datasets from the pinned generator checkouts under `data/raw/external_confirmation/`:
+
+```powershell
+python -m bank_gen.main --country mix --customers 200 --seed 271828 --start 2025-01-01 --end 2025-06-30 --format csv --output ./replacement_holdout_output
+python -m src.cli generate --scale starter --seed 314159 --formats csv --out replacement_holdout_output
+```
+
+Run each generator command in its own `synthetic_bank` or `household_spend` checkout, then run `python -m experiments.external_bank_audit <bank-output>/transactions.csv` and `python -m experiments.household_spend_audit <household-output>` from the project root. The original Misata and Household test scores remain descriptive development results; the two replacement holdouts are the acceptance evidence.
+
 ## Acceptance audit (December 4, 2026)
 
 | Original requirement | Current evidence | Status |
 | --- | --- | --- |
 | CLI accepts at least three months per account and returns merchant, cadence, next date, and confidence | Analyzer and end-to-end tests; one- and two-observation limits reported as insufficient evidence | Met for supported CSV and selectable-text PDF layouts |
 | Common CSV names and text-PDF rows | Exact parser comparisons: 54 plus 2,393 PDF rows, 471 paired CSV rows, and 10 Bank C rows | Met for tested layouts; arbitrary layouts remain unverified |
-| Customer-disjoint 70/15/15 split, validation-only threshold, untouched original tests | Split and threshold code in `train_recurrence.py`; Household and Misata test identities were repeatedly inspected during development | Split and threshold procedure met; untouched-test condition not met |
-| Original source test precision >= .90, recall >= .80, candidate ECE <= .10 | Household .967/.967/.007; Misata .940/.920/.012 in `model_report.json` | Numeric values pass, but test reuse prevents an untouched claim |
-| Fresh labeled synthetic confirmation | Independent generator .993/.990/.037; new bank seed .945/.844/.003 in the current audit reports | Passes numeric targets on those sources; replacement for the original identity condition needs user decision |
+| Customer-disjoint 70/15/15 split, validation-only threshold, original test identities | Split and threshold code in `train_recurrence.py`; Household and Misata test identities were repeatedly inspected during development | Split and threshold procedure met; original identities remain inspected |
+| User-authorized replacement holdouts: precision >= .90, recall >= .80, candidate ECE <= .10 on each | Bank .948/.878/.0034; independent household .974/.994/.0371, frozen model and unused seeds | Met for both synthetic sources |
 | Series, cadence, next-date, unsupported-format, and class-count reporting | `model_report.json`, parser errors, and aggregate audit reports | Reported with the limits described above |
 | General accuracy on arbitrary real banks | No user data is used; public/synthetic examples only | Unverified; no broad real-bank claim |
 
-The original gate remains open until the untouched-test condition is resolved. The external checks do not prove that every selectable-text PDF layout or real bank export is supported.
+The user-authorized replacement gate is met for the supported synthetic statement formats. These checks do not prove that every selectable-text PDF layout or real bank export is supported, nor that confidence is calibrated for real financial data.
 
 ## Data collected and reviewed
 

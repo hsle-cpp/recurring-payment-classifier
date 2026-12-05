@@ -1,0 +1,202 @@
+{
+  "source": "ReethuVennam/household-spend-intelligence",
+  "source_commit": "5d479d334edfa341c4825574ddff535ece610c7c",
+  "transactions_sha256": "a260a3833557ca365405bfd10e7dce6c57ec23cd572756d5cf59cba924838ac3",
+  "labels_sha256": "3f848e436b828b1f1096b6f1fc702e634d765159b7f3756acd34d6fc5defbd96",
+  "total_source_rows": 50000,
+  "eligible_accounts": 226,
+  "mixed_truth_groups": 0,
+  "predicted_groups": 413,
+  "overall": {
+    "counts": {
+      "FN": 9,
+      "FP": 42,
+      "TN": 14559,
+      "TP": 1548
+    },
+    "precision": 0.9736,
+    "recall": 0.9942
+  },
+  "candidate_calibration": {
+    "candidates": 1637,
+    "positive_candidates": 402,
+    "ece": 0.0371,
+    "brier": 0.0093,
+    "reliability_bins": [
+      {
+        "bin": 0,
+        "count": 1066,
+        "mean_confidence": 0.0054,
+        "observed_positive_rate": 0.0
+      },
+      {
+        "bin": 1,
+        "count": 141,
+        "mean_confidence": 0.1531,
+        "observed_positive_rate": 0.0
+      },
+      {
+        "bin": 2,
+        "count": 11,
+        "mean_confidence": 0.265,
+        "observed_positive_rate": 0.0
+      },
+      {
+        "bin": 3,
+        "count": 3,
+        "mean_confidence": 0.3333,
+        "observed_positive_rate": 0.0
+      },
+      {
+        "bin": 4,
+        "count": 3,
+        "mean_confidence": 0.4021,
+        "observed_positive_rate": 0.0
+      },
+      {
+        "bin": 5,
+        "count": 1,
+        "mean_confidence": 0.5757,
+        "observed_positive_rate": 0.0
+      },
+      {
+        "bin": 6,
+        "count": 1,
+        "mean_confidence": 0.6668,
+        "observed_positive_rate": 0.0
+      },
+      {
+        "bin": 7,
+        "count": 5,
+        "mean_confidence": 0.7222,
+        "observed_positive_rate": 0.0
+      },
+      {
+        "bin": 8,
+        "count": 92,
+        "mean_confidence": 0.801,
+        "observed_positive_rate": 0.9565
+      },
+      {
+        "bin": 9,
+        "count": 314,
+        "mean_confidence": 0.9708,
+        "observed_positive_rate": 1.0
+      }
+    ]
+  },
+  "by_category": {
+    "DINING": {
+      "counts": {
+        "FP": 4,
+        "TN": 2867
+      },
+      "precision": 0.0,
+      "recall": null
+    },
+    "EDUCATION": {
+      "counts": {
+        "TN": 269
+      },
+      "precision": null,
+      "recall": null
+    },
+    "ENTERTAINMENT": {
+      "counts": {
+        "TN": 835
+      },
+      "precision": null,
+      "recall": null
+    },
+    "FEES": {
+      "counts": {
+        "TN": 271
+      },
+      "precision": null,
+      "recall": null
+    },
+    "GROCERY": {
+      "counts": {
+        "FP": 4,
+        "TN": 3077
+      },
+      "precision": 0.0,
+      "recall": null
+    },
+    "HEALTH": {
+      "counts": {
+        "TN": 791,
+        "TP": 138
+      },
+      "precision": 1.0,
+      "recall": 1.0
+    },
+    "HOUSING_RENT": {
+      "counts": {
+        "TP": 302
+      },
+      "precision": 1.0,
+      "recall": 1.0
+    },
+    "INSURANCE": {
+      "counts": {
+        "TN": 276
+      },
+      "precision": null,
+      "recall": null
+    },
+    "OTHER": {
+      "counts": {
+        "FP": 2,
+        "TN": 588
+      },
+      "precision": 0.0,
+      "recall": null
+    },
+    "SHOPPING": {
+      "counts": {
+        "TN": 2105
+      },
+      "precision": null,
+      "recall": null
+    },
+    "SUBSCRIPTION": {
+      "counts": {
+        "FN": 9,
+        "TP": 1108
+      },
+      "precision": 1.0,
+      "recall": 0.9919
+    },
+    "TRANSFER": {
+      "counts": {
+        "FP": 27,
+        "TN": 376
+      },
+      "precision": 0.0,
+      "recall": null
+    },
+    "TRANSPORT": {
+      "counts": {
+        "TN": 1819
+      },
+      "precision": null,
+      "recall": null
+    },
+    "TRAVEL": {
+      "counts": {
+        "TN": 591
+      },
+      "precision": null,
+      "recall": null
+    },
+    "UTILITIES": {
+      "counts": {
+        "FP": 5,
+        "TN": 694
+      },
+      "precision": 0.0,
+      "recall": null
+    }
+  }
+}
